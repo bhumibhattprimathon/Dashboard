@@ -10,6 +10,9 @@ import {
   fetchDsmEntries, upsertDsmEntry, deleteDsmEntry, bulkUpsertDsmEntries,
   fetchNotifications, createNotification, createNotifications,
   markNotificationRead, markAllNotificationsRead,
+  fetchChecklistTemplates, addChecklistTemplate, updateChecklistTemplate, deleteChecklistTemplate,
+  fetchChecklistRuns, createChecklistRun, updateChecklistRun, deleteChecklistRun,
+  fetchChecklistItems, createChecklistItemsFromTemplates, updateChecklistItem, bulkUpdateChecklistItems,
 } from "./src/db";
 import {
   Search,
@@ -686,6 +689,7 @@ const SideNav = ({ view, onViewChange, isAdmin, counts }) => {
     { id: "analytics", label: "Analytics", icon: BarChart3 },
     { id: "inbox",     label: "Inbox",     icon: Inbox,     badge: counts.unread },
     { id: "dsm",       label: "DSM",       icon: ClipboardList },
+    { id: "sanity",    label: "Sanity",    icon: ShieldCheck },
     ...(isAdmin ? [{ id: "settings", label: "Settings", icon: Settings }] : []),
   ];
   return (
@@ -736,6 +740,7 @@ const BottomNav = ({ view, onViewChange, isAdmin, unreadCount }) => {
     { id: "analytics", label: "Analytics", icon: BarChart3 },
     { id: "inbox",     label: "Inbox",     icon: Inbox, badge: unreadCount },
     { id: "dsm",       label: "DSM",       icon: ClipboardList },
+    { id: "sanity",    label: "Sanity",    icon: ShieldCheck },
     ...(isAdmin ? [{ id: "settings", label: "Settings", icon: Settings }] : []),
   ];
   return (
@@ -1879,6 +1884,204 @@ const QaTaskList = ({ title, tasks, statuses, accent, icon: Icon, empty, showDur
 
 /* ------------------------------ SETTINGS ----------------------------------- */
 
+const ChecklistTab = () => {
+  const [templates, setTemplates] = useState([]);
+  const [search, setSearch] = useState("");
+  const [catFilter, setCatFilter] = useState("All");
+  const [typeFilter, setTypeFilter] = useState("All");
+  const [adding, setAdding] = useState(false);
+  const [newItem, setNewItem] = useState({ sNo: 0, category: "USER EXPERIENCE", task: "", type: "after_live", defaultOwner: "QA", remarksDefine: "", priority: "P0", applicableTo: "Both", toolsUrl: "", estimatedTime: "", sortOrder: 0 });
+
+  useEffect(() => { fetchChecklistTemplates().then(setTemplates).catch(console.error); }, []);
+
+  const filtered = templates.filter((t) => {
+    if (catFilter !== "All" && t.category !== catFilter) return false;
+    if (typeFilter !== "All" && t.type !== typeFilter && t.type !== "both") return false;
+    if (search && !t.task.toLowerCase().includes(search.toLowerCase()) && !t.category.toLowerCase().includes(search.toLowerCase())) return false;
+    return true;
+  });
+
+  const handleAdd = async () => {
+    if (!newItem.task.trim()) return;
+    const maxSort = templates.reduce((max, t) => Math.max(max, t.sortOrder || 0), 0);
+    const maxSno = templates.reduce((max, t) => Math.max(max, t.sNo || 0), 0);
+    await addChecklistTemplate({ ...newItem, sNo: maxSno + 1, sortOrder: maxSort + 1 });
+    const data = await fetchChecklistTemplates();
+    setTemplates(data);
+    setNewItem({ ...newItem, task: "", remarksDefine: "" });
+    setAdding(false);
+  };
+
+  const handleDelete = async (id) => {
+    if (!confirm("Delete this checklist item?")) return;
+    await deleteChecklistTemplate(id);
+    setTemplates((t) => t.filter((x) => x.id !== id));
+  };
+
+  const handleInlineEdit = async (id, field, value) => {
+    setTemplates((ts) => ts.map((t) => t.id === id ? { ...t, [field]: value } : t));
+    await updateChecklistTemplate(id, { [field]: value }).catch(console.error);
+  };
+
+  const handleCsvImport = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const text = await file.text();
+    const lines = text.split("\n").slice(1).filter((l) => l.trim());
+    let count = 0;
+    const maxSort = templates.reduce((max, t) => Math.max(max, t.sortOrder || 0), 0);
+    for (let i = 0; i < lines.length; i++) {
+      const cols = parseCSVRow(lines[i]);
+      if (cols.length < 4 || !cols[2]?.trim()) continue;
+      const typeRaw = (cols[3] || "").trim().toLowerCase();
+      const type = typeRaw.includes("before") ? "before_live" : typeRaw.includes("after") ? "after_live" : "both";
+      await addChecklistTemplate({
+        sNo: parseInt(cols[0]) || (i + 1),
+        category: (cols[1] || "USER EXPERIENCE").trim(),
+        task: cols[2].trim(),
+        type, defaultOwner: (cols[4] || "QA").trim(),
+        remarksDefine: (cols[12] || "").trim(),
+        priority: (cols[15] || "P0").trim(),
+        applicableTo: (cols[16] || "Both").trim(),
+        toolsUrl: (cols[13] || "").trim(),
+        estimatedTime: (cols[14] || "").trim(),
+        sortOrder: maxSort + i + 1,
+      });
+      count++;
+    }
+    const data = await fetchChecklistTemplates();
+    setTemplates(data);
+    alert(`Imported ${count} items.`);
+  };
+
+  const handleCsvExport = () => {
+    const header = "S.No,Category,Task,Type,Owner,Remarks Define,Priority,Applicable To,Tools URL,Estimated Time\n";
+    const rows = templates.map((t) =>
+      `${t.sNo},"${(t.category || "").replace(/"/g, '""')}","${(t.task || "").replace(/"/g, '""')}",${t.type},${t.defaultOwner},"${(t.remarksDefine || "").replace(/"/g, '""')}",${t.priority},${t.applicableTo},"${(t.toolsUrl || "").replace(/"/g, '""')}",${t.estimatedTime}`
+    ).join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "checklist-templates.csv"; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="rounded-xl border" style={{ background: "var(--surface)", borderColor: "var(--line)" }}>
+      <div className="p-4 border-b space-y-3" style={{ borderColor: "var(--line)" }}>
+        <div className="flex items-center gap-2 flex-wrap">
+          <button onClick={() => setAdding(!adding)}
+            className="px-3 py-1.5 rounded-lg text-white text-xs font-medium inline-flex items-center gap-1.5" style={{ background: "var(--accent)" }}>
+            <Plus size={13} /> Add Item
+          </button>
+          <label className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-[var(--surface-2)]" style={{ borderColor: "var(--line-2)", color: "var(--ink-2)" }}>
+            <Upload size={13} /> Import CSV
+            <input type="file" accept=".csv" onChange={handleCsvImport} className="hidden" />
+          </label>
+          <button onClick={handleCsvExport}
+            className="px-3 py-1.5 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5" style={{ borderColor: "var(--line-2)", color: "var(--ink-2)" }}>
+            <FileText size={13} /> Export CSV
+          </button>
+          <span className="text-xs ml-auto" style={{ color: "var(--muted)" }}>{templates.length} items</span>
+        </div>
+
+        <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex-1 min-w-[150px] flex items-center gap-2 px-2.5 rounded-lg border" style={{ borderColor: "var(--line-2)", background: "var(--surface-2)" }}>
+            <Search size={13} style={{ color: "var(--muted)" }} />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search..." className="flex-1 bg-transparent py-1.5 text-xs outline-none" style={{ color: "var(--ink)" }} />
+          </div>
+          <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="text-xs bg-[var(--surface-2)] border rounded-lg px-2 py-1.5" style={{ borderColor: "var(--line-2)", color: "var(--ink)" }}>
+            <option value="All">All Categories</option>
+            {SANITY_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} className="text-xs bg-[var(--surface-2)] border rounded-lg px-2 py-1.5" style={{ borderColor: "var(--line-2)", color: "var(--ink)" }}>
+            <option value="All">All Types</option>
+            <option value="before_live">Before Live</option>
+            <option value="after_live">After Live</option>
+          </select>
+        </div>
+
+        {adding && (
+          <div className="p-3 rounded-lg border space-y-2" style={{ borderColor: "var(--line-2)", background: "var(--surface-2)" }}>
+            <div className="flex gap-2 flex-wrap">
+              <select value={newItem.category} onChange={(e) => setNewItem({ ...newItem, category: e.target.value })} className="text-xs bg-white border rounded px-2 py-1.5" style={{ borderColor: "var(--line-2)" }}>
+                {SANITY_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <select value={newItem.type} onChange={(e) => setNewItem({ ...newItem, type: e.target.value })} className="text-xs bg-white border rounded px-2 py-1.5" style={{ borderColor: "var(--line-2)" }}>
+                <option value="before_live">Before Live</option>
+                <option value="after_live">After Live</option>
+                <option value="both">Both</option>
+              </select>
+              <select value={newItem.defaultOwner} onChange={(e) => setNewItem({ ...newItem, defaultOwner: e.target.value })} className="text-xs bg-white border rounded px-2 py-1.5" style={{ borderColor: "var(--line-2)" }}>
+                <option>QA</option><option>FE Tech Lead</option><option>Product</option>
+              </select>
+              <select value={newItem.priority} onChange={(e) => setNewItem({ ...newItem, priority: e.target.value })} className="text-xs bg-white border rounded px-2 py-1.5" style={{ borderColor: "var(--line-2)" }}>
+                <option>P0</option><option>P1</option><option>P2</option>
+              </select>
+            </div>
+            <input value={newItem.task} onChange={(e) => setNewItem({ ...newItem, task: e.target.value })} placeholder="Task description..." className="w-full text-xs bg-white border rounded px-2 py-1.5" style={{ borderColor: "var(--line-2)", color: "var(--ink)" }} />
+            <input value={newItem.remarksDefine} onChange={(e) => setNewItem({ ...newItem, remarksDefine: e.target.value })} placeholder="Default remarks / explanation..." className="w-full text-xs bg-white border rounded px-2 py-1.5" style={{ borderColor: "var(--line-2)", color: "var(--ink)" }} />
+            <div className="flex gap-2">
+              <button onClick={handleAdd} className="px-3 py-1.5 rounded text-xs font-medium text-white" style={{ background: "var(--accent)" }}>Add</button>
+              <button onClick={() => setAdding(false)} className="px-3 py-1.5 rounded text-xs font-medium border" style={{ borderColor: "var(--line-2)", color: "var(--ink-2)" }}>Cancel</button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="max-h-[500px] overflow-y-auto">
+        <table className="w-full text-xs">
+          <thead className="sticky top-0" style={{ background: "var(--surface)" }}>
+            <tr className="text-[10px] uppercase tracking-wider border-b" style={{ color: "var(--muted)", borderColor: "var(--line)" }}>
+              <th className="text-left py-2 px-3 w-[40px]">#</th>
+              <th className="text-left py-2 px-3 w-[130px]">Category</th>
+              <th className="text-left py-2 px-3">Task</th>
+              <th className="text-center py-2 px-3 w-[70px]">Type</th>
+              <th className="text-center py-2 px-3 w-[60px]">Owner</th>
+              <th className="text-center py-2 px-3 w-[40px]">P</th>
+              <th className="text-center py-2 px-3 w-[40px]"></th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((t) => (
+              <tr key={t.id} className="border-t hover:bg-[var(--surface-2)]" style={{ borderColor: "var(--line)" }}>
+                <td className="py-1.5 px-3 font-mono" style={{ color: "var(--muted)" }}>{t.sNo}</td>
+                <td className="py-1.5 px-3">
+                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded" style={{ background: CATEGORY_COLORS[t.category]?.bg || "#F3F4F6", color: CATEGORY_COLORS[t.category]?.fg || "#374151" }}>
+                    {t.category}
+                  </span>
+                </td>
+                <td className="py-1.5 px-3" style={{ color: "var(--ink)" }}>{t.task}</td>
+                <td className="py-1.5 px-3 text-center">
+                  <select value={t.type} onChange={(e) => handleInlineEdit(t.id, "type", e.target.value)}
+                    className="text-[10px] bg-transparent border-none cursor-pointer" style={{ color: "var(--ink-2)" }}>
+                    <option value="before_live">Before</option>
+                    <option value="after_live">After</option>
+                    <option value="both">Both</option>
+                  </select>
+                </td>
+                <td className="py-1.5 px-3 text-center">
+                  <select value={t.defaultOwner} onChange={(e) => handleInlineEdit(t.id, "defaultOwner", e.target.value)}
+                    className="text-[10px] bg-transparent border-none cursor-pointer" style={{ color: "var(--ink-2)" }}>
+                    <option>QA</option><option>FE Tech Lead</option><option>Product</option>
+                  </select>
+                </td>
+                <td className="py-1.5 px-3 text-center">
+                  <span className="text-[10px] font-semibold px-1 py-0.5 rounded" style={{ ...(PRIORITY_COLORS[t.priority] || PRIORITY_COLORS.P2) }}>{t.priority}</span>
+                </td>
+                <td className="py-1.5 px-3 text-center">
+                  <button onClick={() => handleDelete(t.id)} className="p-0.5 rounded hover:bg-red-50"><Trash2 size={12} style={{ color: "var(--danger)" }} /></button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {filtered.length === 0 && <div className="text-center py-8 text-xs" style={{ color: "var(--muted)" }}>No items match your filters.</div>}
+      </div>
+    </div>
+  );
+};
+
 const SettingsView = ({
   members, leads, reloadUsers, pods, reloadPods,
   statuses, reloadStatuses, sprints, reloadSprints,
@@ -1902,6 +2105,7 @@ const SettingsView = ({
           { id: "merchants", label: "Merchants" },
           { id: "statuses",  label: "Statuses" },
           { id: "sprints",   label: "Sprints" },
+          { id: "checklist", label: "Checklist" },
         ].map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className="px-3 py-1.5 rounded-md text-xs font-medium whitespace-nowrap"
@@ -1916,6 +2120,7 @@ const SettingsView = ({
       {tab === "merchants" && <MerchantsTab merchants={merchants} reloadMerchants={reloadMerchants} />}
       {tab === "statuses"  && <StatusesTab statuses={statuses} reloadStatuses={reloadStatuses} />}
       {tab === "sprints"   && <SprintsTab sprints={sprints} reloadSprints={reloadSprints} />}
+      {tab === "checklist" && <ChecklistTab />}
     </div>
   );
 };
@@ -3176,6 +3381,845 @@ function parseCSVRow(line) {
   return result;
 }
 
+/* ------------------------------ SANITY CHECKLIST --------------------------- */
+
+const SANITY_CATEGORIES = [
+  "USER EXPERIENCE", "ANALYTICS & EVENTS", "PIXELS & TRACKING",
+  "ROUTER & TRAFFIC ALLOCATION", "URL & REDIRECT HANDLING", "UTM & ATTRIBUTION",
+  "INFRASTRUCTURE & DEVOPS", "SEO & CONTENT", "GK CHECKOUT", "3RD PARTY INTEGRATIONS",
+];
+
+const CATEGORY_COLORS = {
+  "USER EXPERIENCE":             { bg: "#DBEAFE", fg: "#1E40AF", icon: "👤" },
+  "ANALYTICS & EVENTS":          { bg: "#FEF3C7", fg: "#92400E", icon: "📊" },
+  "PIXELS & TRACKING":           { bg: "#EDE9FE", fg: "#5B21B6", icon: "🎯" },
+  "ROUTER & TRAFFIC ALLOCATION": { bg: "#FED7AA", fg: "#9A3412", icon: "🔀" },
+  "URL & REDIRECT HANDLING":     { bg: "#E0F2FE", fg: "#0C4A6E", icon: "🔗" },
+  "UTM & ATTRIBUTION":           { bg: "#F3E8FF", fg: "#6B21A8", icon: "🏷️" },
+  "INFRASTRUCTURE & DEVOPS":     { bg: "#F3F4F6", fg: "#374151", icon: "⚙️" },
+  "SEO & CONTENT":               { bg: "#D1FAE5", fg: "#065F46", icon: "🔍" },
+  "GK CHECKOUT":                 { bg: "#FCE7F3", fg: "#9D174D", icon: "💳" },
+  "3RD PARTY INTEGRATIONS":      { bg: "#FEF9C3", fg: "#854D0E", icon: "🔌" },
+};
+
+const PRIORITY_COLORS = { P0: { bg: "#FEE2E2", fg: "#991B1B" }, P1: { bg: "#FEF3C7", fg: "#92400E" }, P2: { bg: "#F3F4F6", fg: "#6B7280" } };
+const STATUS_LABELS = { pending: "Pending", pass: "Pass", fail: "Fail", blocked: "Blocked", na: "N/A" };
+const STATUS_COLORS = {
+  pending: { bg: "#F3F4F6", fg: "#6B7280" }, pass: { bg: "#D1FAE5", fg: "#065F46" },
+  fail: { bg: "#FEE2E2", fg: "#991B1B" }, blocked: { bg: "#FEF3C7", fg: "#92400E" }, na: { bg: "#F3F4F6", fg: "#9CA3AF" },
+};
+
+const JIRA_REGEX = /\b([A-Z][A-Z0-9]+-\d+)\b/g;
+const JIRA_BASE = "https://prima.atlassian.net/browse/";
+
+const linkifyJira = (text) => {
+  if (!text) return null;
+  const parts = [];
+  let last = 0;
+  let m;
+  const re = new RegExp(JIRA_REGEX.source, "g");
+  while ((m = re.exec(text)) !== null) {
+    if (m.index > last) parts.push(text.slice(last, m.index));
+    parts.push(<a key={m.index} href={`${JIRA_BASE}${m[1]}`} target="_blank" rel="noopener noreferrer" className="underline font-medium" style={{ color: "var(--accent)" }}>{m[1]}</a>);
+    last = re.lastIndex;
+  }
+  if (last < text.length) parts.push(text.slice(last));
+  return parts.length ? parts : text;
+};
+
+const parseMinutes = (s) => { if (!s) return 0; const m = s.match(/(\d+)/); return m ? parseInt(m[1], 0) : 0; };
+
+const MiniDonut = ({ counts, size = 22 }) => {
+  const total = counts.pass + counts.fail + counts.blocked + counts.pending + counts.na;
+  if (!total) return null;
+  const r = size / 2 - 2;
+  const cx = size / 2;
+  const cy = size / 2;
+  const segments = [
+    { count: counts.pass, color: "#22C55E" },
+    { count: counts.fail, color: "#EF4444" },
+    { count: counts.blocked, color: "#F59E0B" },
+    { count: counts.pending, color: "#D1D5DB" },
+    { count: counts.na, color: "#E5E7EB" },
+  ].filter((s) => s.count > 0);
+  let startAngle = -90;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      {segments.map((seg, i) => {
+        const angle = (seg.count / total) * 360;
+        const endAngle = startAngle + angle;
+        const largeArc = angle > 180 ? 1 : 0;
+        const x1 = cx + r * Math.cos((startAngle * Math.PI) / 180);
+        const y1 = cy + r * Math.sin((startAngle * Math.PI) / 180);
+        const x2 = cx + r * Math.cos((endAngle * Math.PI) / 180);
+        const y2 = cy + r * Math.sin((endAngle * Math.PI) / 180);
+        const path = total === seg.count
+          ? <circle key={i} cx={cx} cy={cy} r={r} fill="none" stroke={seg.color} strokeWidth={3} />
+          : <path key={i} d={`M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${largeArc},1 ${x2},${y2} Z`} fill={seg.color} />;
+        startAngle = endAngle;
+        return path;
+      })}
+      <circle cx={cx} cy={cy} r={r - 3} fill="var(--surface)" />
+    </svg>
+  );
+};
+
+const SanityView = ({ merchants, currentUser, isAdmin }) => {
+  const [templates, setTemplates] = useState([]);
+  const [runs, setRuns] = useState([]);
+  const [items, setItems] = useState([]);
+  const [selectedMerchant, setSelectedMerchant] = useState("");
+  const [selectedRunId, setSelectedRunId] = useState("");
+  const [liveType, setLiveType] = useState("after_live");
+  const [applicableFilter, setApplicableFilter] = useState("All");
+  const [collapsed, setCollapsed] = useState({});
+  const [saving, setSaving] = useState({});
+  const [showReport, setShowReport] = useState(false);
+  const [reportText, setReportText] = useState("");
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareRunId, setCompareRunId] = useState("");
+  const [compareItems, setCompareItems] = useState([]);
+  const [focusedRow, setFocusedRow] = useState(-1);
+  const debounceTimers = useRef({});
+  const rowRefs = useRef({});
+
+  // Load templates on mount
+  useEffect(() => { fetchChecklistTemplates().then(setTemplates).catch(console.error); }, []);
+
+  // Load runs when merchant changes
+  useEffect(() => {
+    if (!selectedMerchant) { setRuns([]); setSelectedRunId(""); return; }
+    fetchChecklistRuns(selectedMerchant).then((r) => { setRuns(r); if (r.length) setSelectedRunId(r[0].id); else setSelectedRunId(""); }).catch(console.error);
+  }, [selectedMerchant]);
+
+  // Load items when run changes
+  useEffect(() => {
+    if (!selectedRunId) { setItems([]); return; }
+    fetchChecklistItems(selectedRunId).then(setItems).catch(console.error);
+  }, [selectedRunId]);
+
+  // Load compare items
+  useEffect(() => {
+    if (!compareRunId) { setCompareItems([]); return; }
+    fetchChecklistItems(compareRunId).then(setCompareItems).catch(console.error);
+  }, [compareRunId]);
+
+  // Auto-select first merchant
+  useEffect(() => {
+    if (!selectedMerchant && merchants.length) setSelectedMerchant(merchants[0].id);
+  }, [merchants, selectedMerchant]);
+
+  const currentRun = runs.find((r) => r.id === selectedRunId);
+  const merchantName = merchants.find((m) => m.id === selectedMerchant)?.name || "";
+
+  // Filter items by type and applicable_to
+  const filtered = useMemo(() => {
+    return items.filter((it) => {
+      const typeMatch = currentRun?.type === liveType || true; // items already filtered by run type
+      const appMatch = applicableFilter === "All" || it.applicableTo === "Both" || it.applicableTo === applicableFilter;
+      return appMatch;
+    });
+  }, [items, applicableFilter, currentRun, liveType]);
+
+  // Group by category
+  const grouped = useMemo(() => {
+    const map = {};
+    SANITY_CATEGORIES.forEach((c) => { map[c] = []; });
+    filtered.forEach((it) => { if (map[it.category]) map[it.category].push(it); });
+    return map;
+  }, [filtered]);
+
+  // Stats
+  const stats = useMemo(() => {
+    const s = { pass: 0, fail: 0, blocked: 0, na: 0, pending: 0, total: filtered.length };
+    filtered.forEach((it) => { s[it.status] = (s[it.status] || 0) + 1; });
+    return s;
+  }, [filtered]);
+
+  const estimatedMinutes = useMemo(() => {
+    return filtered.filter((it) => it.status === "pending").reduce((acc, it) => acc + parseMinutes(it.estimatedTime), 0);
+  }, [filtered]);
+
+  const lastUpdated = useMemo(() => {
+    if (!items.length) return null;
+    let latest = items[0];
+    items.forEach((it) => { if (it.updatedAt > latest.updatedAt) latest = it; });
+    return latest;
+  }, [items]);
+
+  // Create new run
+  const handleNewRun = async () => {
+    if (!selectedMerchant) return;
+    const m = merchants.find((x) => x.id === selectedMerchant);
+    const label = `${m?.name || "Merchant"} - ${liveType === "before_live" ? "Before" : "After"} Live - ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`;
+    const typeTemplates = templates.filter((t) => t.type === liveType || t.type === "both");
+    try {
+      const run = await createChecklistRun({ merchantId: selectedMerchant, runLabel: label, type: liveType, createdBy: currentUser.email });
+      await createChecklistItemsFromTemplates(run.id, typeTemplates);
+      const newRuns = await fetchChecklistRuns(selectedMerchant);
+      setRuns(newRuns);
+      setSelectedRunId(run.id);
+    } catch (e) { console.error(e); }
+  };
+
+  // Update item with debounce
+  const handleItemUpdate = (id, patch) => {
+    setItems((prev) => prev.map((it) => it.id === id ? { ...it, ...patch, updatedBy: currentUser.email, updatedAt: new Date().toISOString() } : it));
+    clearTimeout(debounceTimers.current[id]);
+    debounceTimers.current[id] = setTimeout(async () => {
+      setSaving((s) => ({ ...s, [id]: true }));
+      await updateChecklistItem(id, { ...patch, updatedBy: currentUser.email }).catch(console.error);
+      setSaving((s) => ({ ...s, [id]: false }));
+    }, 600);
+  };
+
+  const handleStatusToggle = (item, newStatus) => {
+    const status = item.status === newStatus ? "pending" : newStatus;
+    handleItemUpdate(item.id, { status });
+  };
+
+  // Bulk actions
+  const handleBulkNa = async (category) => {
+    const catItems = grouped[category] || [];
+    const ids = catItems.map((it) => it.id);
+    setItems((prev) => prev.map((it) => ids.includes(it.id) ? { ...it, status: "na", updatedBy: currentUser.email } : it));
+    await bulkUpdateChecklistItems(ids, { status: "na", updatedBy: currentUser.email }).catch(console.error);
+  };
+
+  const handleResetCategory = async (category) => {
+    const catItems = grouped[category] || [];
+    const ids = catItems.map((it) => it.id);
+    setItems((prev) => prev.map((it) => ids.includes(it.id) ? { ...it, status: "pending", remarksQa: "", updatedBy: currentUser.email } : it));
+    await bulkUpdateChecklistItems(ids, { status: "pending", remarksQa: "", updatedBy: currentUser.email }).catch(console.error);
+  };
+
+  // Generate report
+  const generateReport = () => {
+    const m = merchants.find((x) => x.id === selectedMerchant);
+    const date = new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+    const typeLabel = liveType === "before_live" ? "Before Live" : "After Live";
+
+    const passItems = filtered.filter((it) => it.status === "pass");
+    const failItems = filtered.filter((it) => it.status === "fail");
+    const blockedItems = filtered.filter((it) => it.status === "blocked");
+
+    let report = `${m?.name || "Merchant"} — ${typeLabel} Sanity Status (${date})\n`;
+    report += `~${stats.pass} Pass · ${stats.fail} Fail · ~${stats.blocked} Blocked · ${stats.na} N/A · ${stats.pending} Pending\n`;
+
+    if (passItems.length) {
+      report += `\nPass — Core Flow Stable:\n\n`;
+      // Group pass items by category, summarize
+      const passByCat = {};
+      passItems.forEach((it) => { if (!passByCat[it.category]) passByCat[it.category] = []; passByCat[it.category].push(it); });
+      Object.entries(passByCat).forEach(([, catItems]) => {
+        if (catItems.length <= 3) {
+          catItems.forEach((it) => { report += `  ${it.task}\n`; });
+        } else {
+          // Summarize: list first few, then combine related ones
+          const names = catItems.map((it) => it.task);
+          // Try to fit on fewer lines by joining short names
+          let line = "  ";
+          const lines = [];
+          names.forEach((n, i) => {
+            const short = n.length > 60 ? n.slice(0, 57) + "..." : n;
+            if (line.length + short.length > 100) {
+              lines.push(line);
+              line = "  " + short + (i < names.length - 1 ? ", " : "");
+            } else {
+              line += short + (i < names.length - 1 ? ", " : "");
+            }
+          });
+          if (line.trim()) lines.push(line);
+          report += lines.join("\n") + "\n";
+        }
+      });
+    }
+
+    if (failItems.length) {
+      report += `\n\nFail:\n\n`;
+      failItems.forEach((it) => {
+        const remarks = it.remarksQa ? ` — ${it.remarksQa}` : "";
+        report += `  ${it.task}${remarks}\n`;
+      });
+    }
+
+    if (blockedItems.length) {
+      report += `\n\nBlocked:\n\n`;
+      // Group blocked items by shared remarks
+      const remarksMap = {};
+      blockedItems.forEach((it) => {
+        const key = it.remarksQa || "__none__";
+        if (!remarksMap[key]) remarksMap[key] = [];
+        remarksMap[key].push(it);
+      });
+      Object.entries(remarksMap).forEach(([remark, items]) => {
+        if (items.length > 1 && remark !== "__none__") {
+          report += `  ${items.map((it) => it.task).join(", ")} — ${remark}\n`;
+        } else {
+          items.forEach((it) => {
+            const remarks = it.remarksQa ? ` — ${it.remarksQa}` : "";
+            report += `  ${it.task}${remarks}\n`;
+          });
+        }
+      });
+    }
+
+    setReportText(report);
+    setShowReport(true);
+  };
+
+  // Keyboard navigation
+  const flatItems = useMemo(() => {
+    const result = [];
+    SANITY_CATEGORIES.forEach((cat) => {
+      if (!collapsed[cat] && grouped[cat]?.length) {
+        grouped[cat].forEach((it) => result.push(it));
+      }
+    });
+    return result;
+  }, [grouped, collapsed]);
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (focusedRow < 0 || focusedRow >= flatItems.length) return;
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+      const item = flatItems[focusedRow];
+      if (!item) return;
+      if (e.key === "p" || e.key === "P") { e.preventDefault(); handleStatusToggle(item, "pass"); }
+      else if (e.key === "f" || e.key === "F") { e.preventDefault(); handleStatusToggle(item, "fail"); }
+      else if (e.key === "b" || e.key === "B") { e.preventDefault(); handleStatusToggle(item, "blocked"); }
+      else if (e.key === "n" || e.key === "N") { e.preventDefault(); handleStatusToggle(item, "na"); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); setFocusedRow((r) => Math.min(r + 1, flatItems.length - 1)); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); setFocusedRow((r) => Math.max(r - 1, 0)); }
+      else if (e.key === "Escape") { setFocusedRow(-1); }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [focusedRow, flatItems]);
+
+  // Scroll focused row into view
+  useEffect(() => {
+    if (focusedRow >= 0 && flatItems[focusedRow]) {
+      const el = rowRefs.current[flatItems[focusedRow].id];
+      if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [focusedRow, flatItems]);
+
+  // Failed + blocked items for summary
+  const failedItems = useMemo(() => filtered.filter((it) => it.status === "fail"), [filtered]);
+  const blockedItemsList = useMemo(() => filtered.filter((it) => it.status === "blocked"), [filtered]);
+
+  const failedGrouped = useMemo(() => {
+    const map = {};
+    failedItems.forEach((it) => { if (!map[it.category]) map[it.category] = []; map[it.category].push(it); });
+    return map;
+  }, [failedItems]);
+
+  const copyFailedSummary = () => {
+    let text = `SANITY CHECKLIST — FAILED ITEMS\nMerchant: ${merchantName} | ${liveType === "before_live" ? "Before" : "After"} Go-Live | ${new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}\nRun by: ${currentUser.email}\n${"─".repeat(40)}\n`;
+    Object.entries(failedGrouped).forEach(([cat, items]) => {
+      text += `\n${cat} (${items.length} failed)\n`;
+      items.forEach((it) => { text += `  #${it.sNo}  ${it.task}${it.remarksQa ? ` — ${it.remarksQa}` : ""}\n`; });
+    });
+    text += `${"─".repeat(40)}\nTotal: ${stats.fail} failed / ${stats.total} items | ${stats.pass} passed | ${stats.na} N/A | ${stats.pending} pending`;
+    navigator.clipboard.writeText(text);
+  };
+
+  // Compare logic
+  const compareData = useMemo(() => {
+    if (!compareItems.length || !items.length) return [];
+    return items.map((itemB) => {
+      const itemA = compareItems.find((a) => a.templateId === itemB.templateId);
+      let change = "unchanged";
+      if (itemA) {
+        const wasGood = itemA.status === "pass";
+        const wasBad = itemA.status === "fail" || itemA.status === "blocked" || itemA.status === "pending";
+        const isGood = itemB.status === "pass";
+        const isBad = itemB.status === "fail" || itemB.status === "blocked";
+        if (wasBad && isGood) change = "improved";
+        else if (wasGood && isBad) change = "regressed";
+        else if ((itemA.status === "fail" || itemA.status === "blocked") && (itemB.status === "fail" || itemB.status === "blocked")) change = "still_failing";
+      }
+      return { ...itemB, statusA: itemA?.status || "pending", change };
+    });
+  }, [items, compareItems]);
+
+  const [compareFilter, setCompareFilter] = useState("all");
+
+  if (!merchants.length) {
+    return (
+      <div className="space-y-4">
+        <h1 className="font-display text-3xl sm:text-4xl tracking-tight" style={{ color: "var(--ink)" }}>
+          <em className="italic font-normal">Sanity</em> checklist
+        </h1>
+        <div className="text-center py-16" style={{ color: "var(--muted)" }}>
+          <ShieldCheck size={40} className="mx-auto mb-3 opacity-40" />
+          <p className="text-sm">No merchants yet. Add merchants in Settings or DSM first.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Header */}
+      <div>
+        <h1 className="font-display text-3xl sm:text-4xl tracking-tight" style={{ color: "var(--ink)" }}>
+          <em className="italic font-normal">Sanity</em> checklist
+        </h1>
+        <p className="text-[12.5px] mt-1" style={{ color: "var(--muted)" }}>Go-live sanity checks for merchants. <span className="font-mono text-[10px] opacity-60">P=Pass F=Fail B=Blocked N=N/A ↑↓=Nav</span></p>
+      </div>
+
+      {/* Controls */}
+      <div className="flex flex-wrap items-center gap-2">
+        <select value={selectedMerchant} onChange={(e) => setSelectedMerchant(e.target.value)}
+          className="bg-[var(--surface)] border rounded-lg px-3 py-2 text-sm font-medium" style={{ borderColor: "var(--line-2)", color: "var(--ink)" }}>
+          {merchants.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+        </select>
+
+        {runs.length > 0 && (
+          <select value={selectedRunId} onChange={(e) => setSelectedRunId(e.target.value)}
+            className="bg-[var(--surface)] border rounded-lg px-3 py-2 text-sm" style={{ borderColor: "var(--line-2)", color: "var(--ink)" }}>
+            {runs.map((r) => <option key={r.id} value={r.id}>{r.runLabel} {r.status === "completed" ? "✓" : ""}</option>)}
+          </select>
+        )}
+
+        <button onClick={handleNewRun}
+          className="px-3 py-2 rounded-lg text-white text-xs font-medium inline-flex items-center gap-1.5" style={{ background: "var(--accent)" }}>
+          <Plus size={13} /> New Run
+        </button>
+
+        {runs.length > 1 && (
+          <button onClick={() => setCompareMode(!compareMode)}
+            className="px-3 py-2 rounded-lg border text-xs font-medium inline-flex items-center gap-1.5"
+            style={{ borderColor: compareMode ? "var(--accent)" : "var(--line-2)", color: compareMode ? "var(--accent)" : "var(--ink-2)", background: compareMode ? "var(--accent-soft)" : "var(--surface)" }}>
+            <Activity size={13} /> Compare
+          </button>
+        )}
+      </div>
+
+      {/* Before/After toggle + Applicable To filter */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-lg border p-0.5" style={{ borderColor: "var(--line-2)", background: "var(--surface)" }}>
+          {[{ id: "before_live", label: "Before Go-Live" }, { id: "after_live", label: "After Go-Live" }].map((t) => (
+            <button key={t.id} onClick={() => setLiveType(t.id)}
+              className="px-3 py-1.5 rounded-md text-xs font-medium"
+              style={{ background: liveType === t.id ? "var(--ink)" : "transparent", color: liveType === t.id ? "white" : "var(--ink-2)" }}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="inline-flex rounded-lg border p-0.5" style={{ borderColor: "var(--line-2)", background: "var(--surface)" }}>
+          {["All", "Both", "Shopify", "Custom BE"].map((f) => (
+            <button key={f} onClick={() => setApplicableFilter(f)}
+              className="px-2.5 py-1.5 rounded-md text-[11px] font-medium"
+              style={{ background: applicableFilter === f ? "var(--accent)" : "transparent", color: applicableFilter === f ? "white" : "var(--ink-2)" }}>
+              {f}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Compare mode */}
+      {compareMode && (
+        <div className="rounded-xl border p-4 space-y-3" style={{ background: "var(--surface)", borderColor: "var(--line)" }}>
+          <div className="flex items-center gap-3 flex-wrap">
+            <span className="text-sm font-medium" style={{ color: "var(--ink)" }}>Compare:</span>
+            <select value={compareRunId} onChange={(e) => setCompareRunId(e.target.value)}
+              className="bg-[var(--surface-2)] border rounded-lg px-3 py-1.5 text-sm" style={{ borderColor: "var(--line-2)", color: "var(--ink)" }}>
+              <option value="">Select run to compare...</option>
+              {runs.filter((r) => r.id !== selectedRunId).map((r) => <option key={r.id} value={r.id}>{r.runLabel}</option>)}
+            </select>
+            <span className="text-xs" style={{ color: "var(--muted)" }}>vs current run</span>
+          </div>
+
+          {compareItems.length > 0 && (
+            <>
+              <div className="flex gap-2 text-xs">
+                {(() => {
+                  const improved = compareData.filter((d) => d.change === "improved").length;
+                  const regressed = compareData.filter((d) => d.change === "regressed").length;
+                  const still = compareData.filter((d) => d.change === "still_failing").length;
+                  return (
+                    <>
+                      <span className="px-2 py-1 rounded" style={{ background: "#D1FAE5", color: "#065F46" }}>↑ {improved} Fixed</span>
+                      <span className="px-2 py-1 rounded" style={{ background: "#FEE2E2", color: "#991B1B" }}>↓ {regressed} Regressed</span>
+                      <span className="px-2 py-1 rounded" style={{ background: "#FEF3C7", color: "#92400E" }}>⚠ {still} Still Failing</span>
+                    </>
+                  );
+                })()}
+              </div>
+
+              <div className="flex gap-1.5 mb-2">
+                {["all", "improved", "regressed", "still_failing"].map((f) => (
+                  <button key={f} onClick={() => setCompareFilter(f)}
+                    className="px-2 py-1 rounded text-[11px] font-medium"
+                    style={{ background: compareFilter === f ? "var(--ink)" : "var(--surface-2)", color: compareFilter === f ? "white" : "var(--ink-2)" }}>
+                    {f === "all" ? "All" : f === "improved" ? "↑ Fixed" : f === "regressed" ? "↓ Regressed" : "⚠ Still Failing"}
+                  </button>
+                ))}
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-[11px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+                      <th className="text-left py-1.5 px-2">#</th>
+                      <th className="text-left py-1.5 px-2">Task</th>
+                      <th className="text-center py-1.5 px-2">Previous</th>
+                      <th className="text-center py-1.5 px-2">Current</th>
+                      <th className="text-center py-1.5 px-2">Change</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {compareData.filter((d) => compareFilter === "all" || d.change === compareFilter).map((d) => (
+                      <tr key={d.id} className="border-t" style={{ borderColor: "var(--line)" }}>
+                        <td className="py-1.5 px-2 text-xs font-mono" style={{ color: "var(--muted)" }}>{d.sNo}</td>
+                        <td className="py-1.5 px-2" style={{ color: "var(--ink)" }}>{d.task}</td>
+                        <td className="py-1.5 px-2 text-center">
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded" style={{ ...STATUS_COLORS[d.statusA] }}>{STATUS_LABELS[d.statusA]}</span>
+                        </td>
+                        <td className="py-1.5 px-2 text-center">
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded" style={{ ...STATUS_COLORS[d.status] }}>{STATUS_LABELS[d.status]}</span>
+                        </td>
+                        <td className="py-1.5 px-2 text-center text-xs font-medium" style={{ color: d.change === "improved" ? "#065F46" : d.change === "regressed" ? "#991B1B" : d.change === "still_failing" ? "#92400E" : "var(--muted)" }}>
+                          {d.change === "improved" ? "↑ Fixed" : d.change === "regressed" ? "↓ Regressed" : d.change === "still_failing" ? "⚠ Still" : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Progress bar */}
+      {items.length > 0 && !compareMode && (
+        <div className="rounded-xl border p-4" style={{ background: "var(--surface)", borderColor: "var(--line)" }}>
+          <div className="flex items-center gap-3 mb-2">
+            <div className="flex-1 h-2.5 rounded-full overflow-hidden" style={{ background: "var(--surface-2)" }}>
+              <div className="h-full rounded-full flex">
+                {stats.pass > 0 && <div style={{ width: `${(stats.pass / stats.total) * 100}%`, background: "#22C55E" }} />}
+                {stats.fail > 0 && <div style={{ width: `${(stats.fail / stats.total) * 100}%`, background: "#EF4444" }} />}
+                {stats.blocked > 0 && <div style={{ width: `${(stats.blocked / stats.total) * 100}%`, background: "#F59E0B" }} />}
+                {stats.na > 0 && <div style={{ width: `${(stats.na / stats.total) * 100}%`, background: "#D1D5DB" }} />}
+              </div>
+            </div>
+            <span className="text-xs font-mono font-medium" style={{ color: "var(--ink)" }}>{stats.pass + stats.fail + stats.blocked + stats.na}/{stats.total}</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="text-xs flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "#22C55E" }} /> {stats.pass} Pass</span>
+            <span className="text-xs flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "#EF4444" }} /> {stats.fail} Fail</span>
+            <span className="text-xs flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "#F59E0B" }} /> {stats.blocked} Blocked</span>
+            <span className="text-xs flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "#D1D5DB" }} /> {stats.na} N/A</span>
+            <span className="text-xs flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-sm" style={{ background: "#E5E7EB" }} /> {stats.pending} Pending</span>
+
+            {estimatedMinutes > 0 && (
+              <span className="text-xs font-medium ml-auto" style={{ color: "var(--accent)" }}>
+                <Clock size={11} className="inline mr-1" />~{estimatedMinutes} min remaining
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between mt-2">
+            {lastUpdated && (
+              <span className="text-[11px]" style={{ color: "var(--muted)" }}>
+                Last updated {(() => {
+                  const diff = Date.now() - new Date(lastUpdated.updatedAt).getTime();
+                  const mins = Math.floor(diff / 60000);
+                  if (mins < 1) return "just now";
+                  if (mins < 60) return `${mins} min ago`;
+                  return `${Math.floor(mins / 60)}h ago`;
+                })()} {lastUpdated.updatedBy && `by ${lastUpdated.updatedBy.split("@")[0]}`}
+              </span>
+            )}
+            <button onClick={generateReport}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5" style={{ background: "var(--accent)", color: "white" }}>
+              <FileText size={12} /> Generate Report
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Failed Summary */}
+      {(failedItems.length > 0 || blockedItemsList.length > 0) && !compareMode && (
+        <div className="rounded-xl border p-4" style={{ background: "#FEF2F2", borderColor: "#FECACA" }}>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm font-semibold" style={{ color: "#991B1B" }}>
+              {failedItems.length} Failed {blockedItemsList.length > 0 ? `· ${blockedItemsList.length} Blocked` : ""}
+            </span>
+            <button onClick={copyFailedSummary}
+              className="px-2.5 py-1 rounded-lg text-[11px] font-medium border" style={{ borderColor: "#FECACA", color: "#991B1B", background: "white" }}>
+              Copy Summary
+            </button>
+          </div>
+          {Object.entries(failedGrouped).map(([cat, items]) => (
+            <div key={cat} className="mb-2">
+              <div className="text-xs font-semibold mb-0.5" style={{ color: "#991B1B" }}>{cat} ({items.length})</div>
+              {items.map((it) => (
+                <div key={it.id} className="text-xs ml-3 py-0.5" style={{ color: "#7F1D1D" }}>
+                  <span className="font-mono mr-1">#{it.sNo}</span> {it.task}
+                  {it.remarksQa && <span className="ml-1" style={{ color: "#B91C1C" }}>— {linkifyJira(it.remarksQa)}</span>}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Category boxes */}
+      {!compareMode && SANITY_CATEGORIES.map((cat) => {
+        const catItems = grouped[cat] || [];
+        if (!catItems.length) return null;
+        const catCounts = { pass: 0, fail: 0, blocked: 0, na: 0, pending: 0 };
+        catItems.forEach((it) => { catCounts[it.status] = (catCounts[it.status] || 0) + 1; });
+        const cc = CATEGORY_COLORS[cat] || { bg: "#F3F4F6", fg: "#374151", icon: "📋" };
+        const isCollapsed = collapsed[cat];
+
+        return (
+          <div key={cat} className="rounded-xl border overflow-hidden" style={{ background: "var(--surface)", borderColor: "var(--line)" }}>
+            {/* Category header */}
+            <button
+              onClick={() => setCollapsed((c) => ({ ...c, [cat]: !c[cat] }))}
+              className="w-full flex items-center gap-2.5 px-4 py-3 text-left hover:bg-[var(--surface-2)] transition"
+            >
+              <span className="text-base">{cc.icon}</span>
+              <span className="text-sm font-semibold flex-1" style={{ color: "var(--ink)" }}>{cat}</span>
+              <span className="text-[11px] font-mono" style={{ color: "var(--muted)" }}>{catItems.length}</span>
+              <MiniDonut counts={catCounts} />
+              <div className="flex items-center gap-1.5 text-[10px] font-medium">
+                {catCounts.pass > 0 && <span style={{ color: "#22C55E" }}>{catCounts.pass}✓</span>}
+                {catCounts.fail > 0 && <span style={{ color: "#EF4444" }}>{catCounts.fail}✗</span>}
+                {catCounts.blocked > 0 && <span style={{ color: "#F59E0B" }}>{catCounts.blocked}⊘</span>}
+                {catCounts.na > 0 && <span style={{ color: "#9CA3AF" }}>{catCounts.na}—</span>}
+              </div>
+              {isCollapsed ? <ChevronRight size={16} style={{ color: "var(--muted)" }} /> : <ChevronDown size={16} style={{ color: "var(--muted)" }} />}
+            </button>
+
+            {/* Category table */}
+            {!isCollapsed && (
+              <div className="border-t" style={{ borderColor: "var(--line)" }}>
+                {/* Desktop table */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-[10px] uppercase tracking-wider border-b" style={{ color: "var(--muted)", borderColor: "var(--line)" }}>
+                        <th className="text-left py-2 px-3 w-[50px]">#</th>
+                        <th className="text-left py-2 px-3">Task</th>
+                        <th className="text-center py-2 px-3 w-[90px]">Owner</th>
+                        <th className="text-center py-2 px-3 w-[180px]">Status</th>
+                        <th className="text-left py-2 px-3 w-[180px]">Remarks (QA)</th>
+                        <th className="text-center py-2 px-3 w-[40px]">ℹ️</th>
+                        <th className="text-center py-2 px-3 w-[50px]">P</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {catItems.map((item) => {
+                        const globalIdx = flatItems.findIndex((fi) => fi.id === item.id);
+                        const isFocused = globalIdx === focusedRow;
+                        const rowBg = item.status === "fail" ? "#FEF2F2"
+                          : item.status === "blocked" ? "#FFFBEB"
+                          : item.status === "pass" ? "#F0FDF4"
+                          : item.status === "na" ? "#FAFAFA"
+                          : "transparent";
+                        const rowOpacity = item.status === "na" ? 0.5 : 1;
+                        const pc = PRIORITY_COLORS[item.priority] || PRIORITY_COLORS.P2;
+
+                        return (
+                          <tr key={item.id}
+                            ref={(el) => { rowRefs.current[item.id] = el; }}
+                            onClick={() => setFocusedRow(globalIdx)}
+                            className="border-t cursor-pointer transition-colors"
+                            style={{
+                              borderColor: "var(--line)",
+                              background: rowBg,
+                              opacity: rowOpacity,
+                              boxShadow: isFocused ? "inset 3px 0 0 var(--accent)" : "none",
+                            }}
+                          >
+                            <td className="py-2 px-3 text-xs font-mono" style={{ color: "var(--muted)" }}>{item.sNo}</td>
+                            <td className="py-2 px-3 text-[13px]" style={{ color: "var(--ink)" }}>{item.task}</td>
+                            <td className="py-2 px-3 text-center">
+                              <select value={item.owner} onChange={(e) => handleItemUpdate(item.id, { owner: e.target.value })}
+                                className="text-[11px] font-medium rounded px-1.5 py-0.5 bg-transparent border cursor-pointer" style={{ borderColor: "var(--line-2)", color: "var(--ink-2)" }}>
+                                <option value="QA">QA</option>
+                                <option value="FE Tech Lead">FE Lead</option>
+                                <option value="Product">Product</option>
+                              </select>
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              <div className="inline-flex rounded-lg border overflow-hidden" style={{ borderColor: "var(--line-2)" }}>
+                                {[
+                                  { key: "pass", label: "✓", color: "#22C55E", activeBg: "#D1FAE5" },
+                                  { key: "fail", label: "✗", color: "#EF4444", activeBg: "#FEE2E2" },
+                                  { key: "blocked", label: "⊘", color: "#F59E0B", activeBg: "#FEF3C7" },
+                                  { key: "na", label: "—", color: "#9CA3AF", activeBg: "#F3F4F6" },
+                                ].map((s) => (
+                                  <button key={s.key}
+                                    onClick={(e) => { e.stopPropagation(); handleStatusToggle(item, s.key); }}
+                                    className="px-2 py-1 text-xs font-semibold transition-colors"
+                                    style={{
+                                      background: item.status === s.key ? s.activeBg : "var(--surface)",
+                                      color: item.status === s.key ? s.color : "var(--muted)",
+                                      borderRight: s.key !== "na" ? "1px solid var(--line-2)" : "none",
+                                    }}
+                                    title={STATUS_LABELS[s.key]}
+                                  >
+                                    {s.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </td>
+                            <td className="py-2 px-3">
+                              <div className="relative">
+                                <input
+                                  value={item.remarksQa}
+                                  onChange={(e) => handleItemUpdate(item.id, { remarksQa: e.target.value })}
+                                  onClick={(e) => e.stopPropagation()}
+                                  placeholder={item.status === "fail" ? "Add remarks..." : ""}
+                                  className="w-full text-[12px] bg-transparent border rounded px-2 py-1 outline-none focus:ring-1"
+                                  style={{
+                                    borderColor: item.status === "fail" && !item.remarksQa ? "#FCA5A5" : "var(--line-2)",
+                                    color: "var(--ink)",
+                                    "--tw-ring-color": "var(--accent)",
+                                  }}
+                                />
+                                {saving[item.id] && <span className="absolute right-1 top-1 text-[9px]" style={{ color: "var(--muted)" }}>saving...</span>}
+                              </div>
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              <Dropdown
+                                trigger={<button className="p-1 rounded hover:bg-[var(--surface-2)]"><AlertCircle size={14} style={{ color: "var(--muted)" }} /></button>}
+                                align="right"
+                              >
+                                <div className="p-3 max-w-[300px] text-xs" style={{ color: "var(--ink)" }}>
+                                  <div className="font-semibold mb-1">What to check:</div>
+                                  <div className="mb-2" style={{ color: "var(--ink-2)" }}>{item.remarksDefine || "No description available."}</div>
+                                  {item.toolsUrl && (
+                                    <a href={item.toolsUrl} target="_blank" rel="noopener noreferrer" className="text-xs underline flex items-center gap-1" style={{ color: "var(--accent)" }}>
+                                      Open tool <ExternalLink size={10} />
+                                    </a>
+                                  )}
+                                </div>
+                              </Dropdown>
+                            </td>
+                            <td className="py-2 px-3 text-center">
+                              <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded" style={{ background: pc.bg, color: pc.fg }}>{item.priority}</span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile cards */}
+                <div className="md:hidden space-y-2 p-3">
+                  {catItems.map((item) => {
+                    const pc = PRIORITY_COLORS[item.priority] || PRIORITY_COLORS.P2;
+                    return (
+                      <div key={item.id} className="rounded-lg border p-3 space-y-2"
+                        style={{ background: item.status === "fail" ? "#FEF2F2" : item.status === "blocked" ? "#FFFBEB" : "var(--surface)", borderColor: "var(--line)", opacity: item.status === "na" ? 0.5 : 1 }}>
+                        <div className="flex items-start gap-2">
+                          <span className="text-[11px] font-mono shrink-0 mt-0.5" style={{ color: "var(--muted)" }}>#{item.sNo}</span>
+                          <div className="flex-1 text-[13px]" style={{ color: "var(--ink)" }}>{item.task}</div>
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded shrink-0" style={{ background: pc.bg, color: pc.fg }}>{item.priority}</span>
+                        </div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <select value={item.owner} onChange={(e) => handleItemUpdate(item.id, { owner: e.target.value })}
+                            className="text-[11px] font-medium rounded px-1.5 py-1 bg-[var(--surface-2)] border" style={{ borderColor: "var(--line-2)", color: "var(--ink-2)" }}>
+                            <option value="QA">QA</option>
+                            <option value="FE Tech Lead">FE Lead</option>
+                            <option value="Product">Product</option>
+                          </select>
+                          <div className="inline-flex rounded-lg border overflow-hidden" style={{ borderColor: "var(--line-2)" }}>
+                            {[
+                              { key: "pass", label: "✓", color: "#22C55E", activeBg: "#D1FAE5" },
+                              { key: "fail", label: "✗", color: "#EF4444", activeBg: "#FEE2E2" },
+                              { key: "blocked", label: "⊘", color: "#F59E0B", activeBg: "#FEF3C7" },
+                              { key: "na", label: "—", color: "#9CA3AF", activeBg: "#F3F4F6" },
+                            ].map((s) => (
+                              <button key={s.key} onClick={() => handleStatusToggle(item, s.key)}
+                                className="px-2.5 py-1.5 text-xs font-semibold"
+                                style={{ background: item.status === s.key ? s.activeBg : "var(--surface)", color: item.status === s.key ? s.color : "var(--muted)", borderRight: s.key !== "na" ? "1px solid var(--line-2)" : "none" }}>
+                                {s.label}
+                              </button>
+                            ))}
+                          </div>
+                          {saving[item.id] && <span className="text-[9px]" style={{ color: "var(--muted)" }}>saving...</span>}
+                        </div>
+                        <input
+                          value={item.remarksQa}
+                          onChange={(e) => handleItemUpdate(item.id, { remarksQa: e.target.value })}
+                          placeholder={item.status === "fail" ? "Add remarks..." : "Remarks"}
+                          className="w-full text-[12px] bg-[var(--surface-2)] border rounded px-2 py-1.5 outline-none"
+                          style={{ borderColor: item.status === "fail" && !item.remarksQa ? "#FCA5A5" : "var(--line-2)", color: "var(--ink)" }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Bulk actions */}
+                <div className="flex items-center gap-2 px-4 py-2 border-t" style={{ borderColor: "var(--line)", background: "var(--surface-2)" }}>
+                  <button onClick={() => { if (confirm(`Mark all ${catItems.length} items in ${cat} as N/A?`)) handleBulkNa(cat); }}
+                    className="text-[11px] font-medium px-2 py-1 rounded border hover:bg-[var(--surface)]" style={{ borderColor: "var(--line-2)", color: "var(--ink-2)" }}>
+                    Mark All N/A
+                  </button>
+                  <button onClick={() => { if (confirm(`Reset all ${catItems.length} items in ${cat}?`)) handleResetCategory(cat); }}
+                    className="text-[11px] font-medium px-2 py-1 rounded border hover:bg-[var(--surface)]" style={{ borderColor: "var(--line-2)", color: "var(--ink-2)" }}>
+                    Reset Category
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      {/* Empty state */}
+      {items.length === 0 && selectedMerchant && !compareMode && (
+        <div className="text-center py-16" style={{ color: "var(--muted)" }}>
+          <ShieldCheck size={40} className="mx-auto mb-3 opacity-40" />
+          <p className="text-sm mb-2">{runs.length ? "No items in this run." : "No runs yet for this merchant."}</p>
+          <p className="text-xs">Click <strong>"New Run"</strong> to create a {liveType === "before_live" ? "Before" : "After"} Go-Live checklist.</p>
+        </div>
+      )}
+
+      {/* Report modal */}
+      {showReport && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.4)" }}>
+          <div className="rounded-xl border max-w-2xl w-full max-h-[80vh] flex flex-col" style={{ background: "var(--surface)", borderColor: "var(--line)" }}>
+            <div className="flex items-center justify-between px-5 py-3 border-b" style={{ borderColor: "var(--line)" }}>
+              <h3 className="font-display text-lg" style={{ color: "var(--ink)" }}>Stakeholder Report</h3>
+              <button onClick={() => setShowReport(false)} className="p-1 rounded hover:bg-[var(--surface-2)]"><X size={18} style={{ color: "var(--muted)" }} /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-5">
+              <textarea
+                value={reportText}
+                onChange={(e) => setReportText(e.target.value)}
+                className="w-full h-[400px] text-[13px] leading-relaxed bg-[var(--surface-2)] border rounded-lg px-4 py-3 resize-none outline-none focus:ring-1 font-mono"
+                style={{ borderColor: "var(--line-2)", color: "var(--ink)" }}
+              />
+            </div>
+            <div className="flex items-center justify-end gap-2 px-5 py-3 border-t" style={{ borderColor: "var(--line)" }}>
+              <button onClick={() => setShowReport(false)} className="px-3 py-1.5 rounded-lg text-xs font-medium border" style={{ borderColor: "var(--line-2)", color: "var(--ink-2)" }}>Close</button>
+              <button onClick={() => { navigator.clipboard.writeText(reportText); }}
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-white" style={{ background: "var(--accent)" }}>
+                Copy to Clipboard
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
 /* ------------------------------ APP ---------------------------------------- */
 
 export default function App() {
@@ -3469,6 +4513,12 @@ export default function App() {
               <AnalyticsView
                 tasks={tasks} statuses={statuses} members={members} leads={leads}
                 pods={pods} sprints={sprints} currentSprintId={currentSprintId}
+              />
+            )}
+
+            {view === "sanity" && (
+              <SanityView
+                merchants={merchants} currentUser={user} isAdmin={isAdmin}
               />
             )}
 

@@ -412,3 +412,161 @@ export async function fetchTaskHistory(taskId) {
   if (error) throw error;
   return data;
 }
+
+// ── Checklist Templates ───────────────────────────────────────────────────
+
+export async function fetchChecklistTemplates() {
+  const { data, error } = await supabase
+    .from("checklist_templates")
+    .select("*")
+    .eq("is_active", true)
+    .order("sort_order");
+  if (error) throw error;
+  return data.map((r) => ({
+    id: r.id, sNo: r.s_no, category: r.category, task: r.task,
+    type: r.type, defaultOwner: r.default_owner,
+    remarksDefine: r.remarks_define || "", priority: r.priority,
+    applicableTo: r.applicable_to, toolsUrl: r.tools_url || "",
+    estimatedTime: r.estimated_time || "", sortOrder: r.sort_order,
+    isActive: r.is_active,
+  }));
+}
+
+export async function addChecklistTemplate(t) {
+  const { data, error } = await supabase
+    .from("checklist_templates")
+    .insert({
+      s_no: t.sNo, category: t.category, task: t.task,
+      type: t.type, default_owner: t.defaultOwner,
+      remarks_define: t.remarksDefine || "", priority: t.priority,
+      applicable_to: t.applicableTo || "Both",
+      tools_url: t.toolsUrl || "", estimated_time: t.estimatedTime || "",
+      sort_order: t.sortOrder || 0,
+    })
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateChecklistTemplate(id, patch) {
+  const row = {};
+  if (patch.sNo !== undefined) row.s_no = patch.sNo;
+  if (patch.category !== undefined) row.category = patch.category;
+  if (patch.task !== undefined) row.task = patch.task;
+  if (patch.type !== undefined) row.type = patch.type;
+  if (patch.defaultOwner !== undefined) row.default_owner = patch.defaultOwner;
+  if (patch.remarksDefine !== undefined) row.remarks_define = patch.remarksDefine;
+  if (patch.priority !== undefined) row.priority = patch.priority;
+  if (patch.applicableTo !== undefined) row.applicable_to = patch.applicableTo;
+  if (patch.toolsUrl !== undefined) row.tools_url = patch.toolsUrl;
+  if (patch.estimatedTime !== undefined) row.estimated_time = patch.estimatedTime;
+  if (patch.sortOrder !== undefined) row.sort_order = patch.sortOrder;
+  if (patch.isActive !== undefined) row.is_active = patch.isActive;
+  const { error } = await supabase.from("checklist_templates").update(row).eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteChecklistTemplate(id) {
+  const { error } = await supabase.from("checklist_templates").delete().eq("id", id);
+  if (error) throw error;
+}
+
+// ── Checklist Runs ────────────────────────────────────────────────────────
+
+export async function fetchChecklistRuns(merchantId) {
+  let q = supabase.from("checklist_runs").select("*");
+  if (merchantId) q = q.eq("merchant_id", merchantId);
+  q = q.order("created_at", { ascending: false });
+  const { data, error } = await q;
+  if (error) throw error;
+  return data.map((r) => ({
+    id: r.id, merchantId: r.merchant_id, runLabel: r.run_label,
+    type: r.type, createdBy: r.created_by, status: r.status,
+    createdAt: r.created_at, completedAt: r.completed_at, notes: r.notes || "",
+  }));
+}
+
+export async function createChecklistRun({ merchantId, runLabel, type, createdBy }) {
+  const { data, error } = await supabase
+    .from("checklist_runs")
+    .insert({ merchant_id: merchantId, run_label: runLabel, type, created_by: createdBy })
+    .select()
+    .single();
+  if (error) throw error;
+  return {
+    id: data.id, merchantId: data.merchant_id, runLabel: data.run_label,
+    type: data.type, createdBy: data.created_by, status: data.status,
+    createdAt: data.created_at, completedAt: data.completed_at, notes: data.notes || "",
+  };
+}
+
+export async function updateChecklistRun(id, patch) {
+  const row = {};
+  if (patch.status !== undefined) row.status = patch.status;
+  if (patch.notes !== undefined) row.notes = patch.notes;
+  if (patch.status === "completed") row.completed_at = new Date().toISOString();
+  const { error } = await supabase.from("checklist_runs").update(row).eq("id", id);
+  if (error) throw error;
+}
+
+export async function deleteChecklistRun(id) {
+  const { error } = await supabase.from("checklist_runs").delete().eq("id", id);
+  if (error) throw error;
+}
+
+// ── Checklist Items ───────────────────────────────────────────────────────
+
+export async function fetchChecklistItems(runId) {
+  const { data, error } = await supabase
+    .from("checklist_items")
+    .select("*")
+    .eq("run_id", runId)
+    .order("sort_order");
+  if (error) throw error;
+  return data.map((r) => ({
+    id: r.id, runId: r.run_id, templateId: r.template_id,
+    sNo: r.s_no, category: r.category, task: r.task,
+    owner: r.owner || "QA", assignee: r.assignee || "",
+    status: r.status, remarksQa: r.remarks_qa || "",
+    remarksDefine: r.remarks_define || "", priority: r.priority,
+    applicableTo: r.applicable_to || "Both",
+    toolsUrl: r.tools_url || "", estimatedTime: r.estimated_time || "",
+    sortOrder: r.sort_order, updatedAt: r.updated_at, updatedBy: r.updated_by || "",
+  }));
+}
+
+export async function createChecklistItemsFromTemplates(runId, templates) {
+  const rows = templates.map((t) => ({
+    run_id: runId,
+    template_id: t.id,
+    s_no: t.sNo, category: t.category, task: t.task,
+    owner: t.defaultOwner || "QA", status: "pending",
+    remarks_define: t.remarksDefine || "",
+    priority: t.priority, applicable_to: t.applicableTo || "Both",
+    tools_url: t.toolsUrl || "", estimated_time: t.estimatedTime || "",
+    sort_order: t.sortOrder,
+  }));
+  const { error } = await supabase.from("checklist_items").insert(rows);
+  if (error) throw error;
+}
+
+export async function updateChecklistItem(id, patch) {
+  const row = { updated_at: new Date().toISOString() };
+  if (patch.status !== undefined) row.status = patch.status;
+  if (patch.remarksQa !== undefined) row.remarks_qa = patch.remarksQa;
+  if (patch.owner !== undefined) row.owner = patch.owner;
+  if (patch.assignee !== undefined) row.assignee = patch.assignee;
+  if (patch.updatedBy !== undefined) row.updated_by = patch.updatedBy;
+  const { error } = await supabase.from("checklist_items").update(row).eq("id", id);
+  if (error) throw error;
+}
+
+export async function bulkUpdateChecklistItems(ids, patch) {
+  const row = { updated_at: new Date().toISOString() };
+  if (patch.status !== undefined) row.status = patch.status;
+  if (patch.remarksQa !== undefined) row.remarks_qa = patch.remarksQa;
+  if (patch.updatedBy !== undefined) row.updated_by = patch.updatedBy;
+  const { error } = await supabase.from("checklist_items").update(row).in("id", ids);
+  if (error) throw error;
+}
