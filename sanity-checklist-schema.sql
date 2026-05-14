@@ -22,11 +22,11 @@ create table if not exists checklist_templates (
 );
 
 -- 2. CHECKLIST RUNS (each sanity check session for a merchant)
+--    A run contains ALL items (before + after). The toggle is a UI filter.
 create table if not exists checklist_runs (
   id uuid default gen_random_uuid() primary key,
   merchant_id uuid references merchants(id) on delete cascade not null,
   run_label text not null,
-  type text not null check (type in ('before_live', 'after_live')),
   created_by text not null,
   status text not null default 'in_progress' check (status in ('in_progress', 'completed')),
   created_at timestamptz default now(),
@@ -51,6 +51,7 @@ create table if not exists checklist_items (
   applicable_to text not null default 'Both',
   tools_url text default '',
   estimated_time text default '',
+  live_type text not null default 'after_live' check (live_type in ('before_live', 'after_live')),
   sort_order integer not null default 0,
   updated_at timestamptz default now(),
   updated_by text default ''

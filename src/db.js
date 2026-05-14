@@ -482,21 +482,21 @@ export async function fetchChecklistRuns(merchantId) {
   if (error) throw error;
   return data.map((r) => ({
     id: r.id, merchantId: r.merchant_id, runLabel: r.run_label,
-    type: r.type, createdBy: r.created_by, status: r.status,
+    createdBy: r.created_by, status: r.status,
     createdAt: r.created_at, completedAt: r.completed_at, notes: r.notes || "",
   }));
 }
 
-export async function createChecklistRun({ merchantId, runLabel, type, createdBy }) {
+export async function createChecklistRun({ merchantId, runLabel, createdBy }) {
   const { data, error } = await supabase
     .from("checklist_runs")
-    .insert({ merchant_id: merchantId, run_label: runLabel, type, created_by: createdBy })
+    .insert({ merchant_id: merchantId, run_label: runLabel, created_by: createdBy })
     .select()
     .single();
   if (error) throw error;
   return {
     id: data.id, merchantId: data.merchant_id, runLabel: data.run_label,
-    type: data.type, createdBy: data.created_by, status: data.status,
+    createdBy: data.created_by, status: data.status,
     createdAt: data.created_at, completedAt: data.completed_at, notes: data.notes || "",
   };
 }
@@ -532,21 +532,30 @@ export async function fetchChecklistItems(runId) {
     remarksDefine: r.remarks_define || "", priority: r.priority,
     applicableTo: r.applicable_to || "Both",
     toolsUrl: r.tools_url || "", estimatedTime: r.estimated_time || "",
+    liveType: r.live_type || "after_live",
     sortOrder: r.sort_order, updatedAt: r.updated_at, updatedBy: r.updated_by || "",
   }));
 }
 
 export async function createChecklistItemsFromTemplates(runId, templates) {
-  const rows = templates.map((t) => ({
-    run_id: runId,
-    template_id: t.id,
-    s_no: t.sNo, category: t.category, task: t.task,
-    owner: t.defaultOwner || "QA", status: "pending",
-    remarks_define: t.remarksDefine || "",
-    priority: t.priority, applicable_to: t.applicableTo || "Both",
-    tools_url: t.toolsUrl || "", estimated_time: t.estimatedTime || "",
-    sort_order: t.sortOrder,
-  }));
+  const rows = [];
+  templates.forEach((t) => {
+    const base = {
+      run_id: runId, template_id: t.id,
+      s_no: t.sNo, category: t.category, task: t.task,
+      owner: t.defaultOwner || "QA", status: "pending",
+      remarks_define: t.remarksDefine || "",
+      priority: t.priority, applicable_to: t.applicableTo || "Both",
+      tools_url: t.toolsUrl || "", estimated_time: t.estimatedTime || "",
+      sort_order: t.sortOrder,
+    };
+    if (t.type === "both") {
+      rows.push({ ...base, live_type: "before_live" });
+      rows.push({ ...base, live_type: "after_live" });
+    } else {
+      rows.push({ ...base, live_type: t.type });
+    }
+  });
   const { error } = await supabase.from("checklist_items").insert(rows);
   if (error) throw error;
 }
