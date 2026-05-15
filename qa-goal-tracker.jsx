@@ -1,3 +1,10 @@
+/*
+ * ORIGINAL MONOLITHIC FILE — COMMENTED OUT AFTER REFACTOR
+ * All code has been split into src/ modules. See src/App.jsx as entry point.
+ * This file is kept for reference only.
+ */
+
+/*
 import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   fetchUsers, loginByEmail, addUser, updateUserRole, deleteUser,
@@ -4927,3 +4934,5 @@ const Theme = () => (
     input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   `}</style>
 );
+
+*/
