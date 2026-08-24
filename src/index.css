@@ -1,34 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
+
 @import "tailwindcss";
 
-@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap');
 :root {
-  --bg:         #F4F0E8;
+  --bg:         #F5F5F5;
   --surface:    #FFFFFF;
-  --surface-2:  #F8F5EE;
-  --ink:        #1A1A1A;
-  --ink-2:      #4A4A47;
-  --muted:      #8A857F;
-  --line:       #ECE5D6;
-  --line-2:     #D9D2C0;
-  --accent:     #B53D14;
-  --accent-soft:#FCEDE3;
-  --danger:     #B91C1C;
-  --warning:    #B45309;
-  --success:    #15803D;
+  --surface-2:  #FAFAFA;
+  --ink:        #111111;
+  --ink-2:      #555555;
+  --muted:      #999999;
+  --line:       #E5E5E5;
+  --line-2:     #D4D4D4;
+  --accent:     #111111;
+  --accent-soft:#F0F0F0;
+  --danger:     #DC2626;
+  --warning:    #D97706;
+  --success:    #059669;
+  --blue:       #2563EB;
+
+  /* Sidebar — dark theme */
+  --sidebar-bg:     #0F172A;
+  --sidebar-border: #1E293B;
+  --sidebar-text:   #CBD5E1;
+  --sidebar-icon:   #64748B;
+  --sidebar-muted:  #475569;
+  --sidebar-hover:  #1E293B;
+  --sidebar-active: #2563EB;
 }
+
 body, html, #root { background: var(--bg); }
-.font-display { font-family: 'Fraunces', 'Times New Roman', serif; font-feature-settings: "ss01", "ss02"; letter-spacing: -0.01em; }
-.font-body    { font-family: 'Geist', system-ui, sans-serif; }
-.font-mono    { font-family: 'Geist Mono', ui-monospace, monospace; }
-*, html, body { font-family: 'Geist', system-ui, sans-serif; }
-h1, h2, h3, .font-display { font-family: 'Fraunces', 'Times New Roman', serif; }
+
+/* Typography — Inter for everything, clean and professional */
+*, html, body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+h1, h2, h3 { font-family: 'Inter', system-ui, sans-serif; font-weight: 600; }
+.font-display { font-family: 'Inter', system-ui, sans-serif; font-weight: 600; letter-spacing: -0.02em; }
+.font-body { font-family: 'Inter', system-ui, sans-serif; }
+.font-mono { font-family: 'Geist Mono', ui-monospace, monospace; }
+
+/* Inputs */
 input[type="color"] { padding: 0; border: 1px solid var(--line-2); cursor: pointer; }
 input::placeholder { color: var(--muted); }
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-/* hide number input spinners */
-input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+html { scroll-behavior: smooth; }
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D4D4D4; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #999; }
+
+* { -webkit-tap-highlight-color: transparent; }
+
+button, a, input, select, textarea { transition: all 0.12s ease; }
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.animate-spin { animation: spin 1s linear infinite; }
+
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+}
