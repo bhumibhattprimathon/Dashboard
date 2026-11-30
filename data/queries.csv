@@ -1,2 +1,4 @@
 id,title,message,fromUserId,toUserId,taskId,status,answer,answeredBy,createdAt,answeredAt,closedAt
+"mx276iko7f11eed4","Confirmation for product on ELRA","BYOS bundle confirmation","u0kt3gvc","u0vvxo7r","","closed","Yes, we need it to do that","u0vvxo7r","2026-11-29T18:53:40.872Z","2026-11-29T18:55:49.399Z","2026-11-29T18:56:18.991Z"
+"mx26bw7d8e7ba2b0","Test query","Does the checkout work?","u0kt3gvc","u1q04lde","","open","","","2026-11-29T18:29:52.201Z","",""
 "mt1eh63sjdn2e","hi","ih","u0kt3gvc","u0gq28t2","","open","","","2026-08-20T10:51:19.721Z","",""

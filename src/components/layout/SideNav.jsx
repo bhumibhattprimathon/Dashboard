@@ -1,144 +1,108 @@
 import React from "react";
 import {
-  Home, LayoutGrid, Inbox, BarChart3, HelpCircle, Users,
-  ClipboardList, ChevronLeft, ChevronRight, Bell,
-  LogOut, ShieldCheck, X,
+  ClipboardList, BarChart3, Users, Bot,
+  MessageSquare, Inbox, Settings, ChevronLeft, ChevronRight, LogOut, KeyRound,
 } from "lucide-react";
-import Avatar from "../ui/Avatar";
 
 const NAV_SECTIONS = [
   {
-    label: null,
+    label: "MAIN",
     items: [
-      { id: "home", label: "Dashboard", icon: Home },
+      { id: "tasks", label: "Tasks", icon: ClipboardList },
+      { id: "analytics", label: "Analytics", icon: BarChart3 },
+      { id: "availability", label: "Availability", icon: Users },
+      { id: "command", label: "Ask Me", icon: Bot },
     ],
   },
   {
-    label: "Work",
+    label: "COMMUNICATE",
     items: [
-      { id: "tasks", label: "Tasks", icon: LayoutGrid },
-      { id: "queries", label: "Queries", icon: HelpCircle },
-      { id: "inbox", label: "Inbox", icon: Bell },
-    ],
-  },
-  {
-    label: "Team",
-    items: [
-      { id: "availability", label: "QA Board", icon: Users },
-      { id: "analytics", label: "Intelligence", icon: BarChart3 },
+      { id: "queries", label: "Queries", icon: MessageSquare },
+      { id: "inbox", label: "Inbox", icon: Inbox, badgeKey: "unread" },
     ],
   },
 ];
 
-const SideNav = ({ view, onViewChange, user, onLogout, unreadCount, taskCount, collapsed, onToggleCollapse, mobileOpen, onMobileClose }) => {
-  const pmItems = (user.role === "pm" || user.role === "product" || user.role === "lead")
-    ? [{ id: "pm_dashboard", label: "My Submissions", icon: ClipboardList }]
-    : [];
+export default function SideNav({
+  view, onViewChange, user, onLogout, onChangePassword,
+  collapsed, onToggleCollapse, unreadCount = 0,
+}) {
+  const sidebarWidth = collapsed ? 64 : 230;
+  const initial = user?.name ? user.name.charAt(0).toUpperCase() : "?";
+  const isAdmin = user?.role === "admin" || user?.role === "lead";
 
-  const adminItems = (user.role === "admin" || user.role === "lead")
-    ? [{ id: "users", label: "User Management", icon: ShieldCheck }]
-    : [];
-
-  const allSections = [
-    ...NAV_SECTIONS,
-    ...(pmItems.length > 0 ? [{ label: "PM", items: pmItems }] : []),
-    ...(adminItems.length > 0 ? [{ label: "Admin", items: adminItems }] : []),
-  ];
-
-  const handleNav = (id) => {
-    onViewChange(id);
-    if (onMobileClose) onMobileClose();
-  };
-
-  const navContent = (isMobile) => (
-    <>
-      {/* Logo + Collapse/Close */}
-      <div className="flex items-center h-14 px-3 shrink-0" style={{ borderBottom: "1px solid var(--sidebar-border)" }}>
-        {(isMobile || !collapsed) && (
-          <button onClick={() => handleNav("home")} className="flex items-center gap-2 hover:opacity-80 transition flex-1 min-w-0">
-            <img src="/logo.svg" alt="Logo" className="h-7 object-contain brightness-0 invert" />
-          </button>
-        )}
-        {isMobile ? (
-          <button
-            onClick={onMobileClose}
-            className="p-1.5 rounded-md hover:bg-[var(--sidebar-hover)] transition shrink-0"
-            style={{ color: "var(--sidebar-muted)" }}
-          >
-            <X size={18} />
-          </button>
+  return (
+    <aside
+      className="flex flex-col h-screen sticky top-0 shrink-0 transition-all duration-200"
+      style={{ width: sidebarWidth, minWidth: sidebarWidth, backgroundColor: "#0F172A" }}
+    >
+      {/* Brand */}
+      <div
+        className="flex items-center shrink-0 border-b border-slate-700/50"
+        style={{ height: 56, padding: collapsed ? "0 12px" : "0 20px" }}
+      >
+        {collapsed ? (
+          <span className="text-white font-bold text-lg mx-auto select-none">QC</span>
         ) : (
-          <button
-            onClick={onToggleCollapse}
-            className="p-1.5 rounded-md hover:bg-[var(--sidebar-hover)] transition shrink-0"
-            style={{ color: "var(--sidebar-muted)" }}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center">
+              <span className="text-white font-bold text-xs">QA</span>
+            </div>
+            <span className="text-white font-semibold text-sm tracking-wide select-none">
+              QA Command
+            </span>
+          </div>
         )}
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
-        {allSections.map((section, si) => (
-          <div key={si}>
-            {section.label && (isMobile || !collapsed) && (
-              <div
-                className="text-[10px] font-semibold tracking-wider uppercase px-2 mb-1.5"
-                style={{ color: "var(--sidebar-muted)" }}
-              >
-                {section.label}
-              </div>
+      <nav className="flex-1 overflow-y-auto py-2">
+        {NAV_SECTIONS.map((section) => (
+          <div key={section.label}>
+            {!collapsed && (
+              <div className="nav-section">{section.label}</div>
             )}
-            {!isMobile && collapsed && si > 0 && (
-              <div className="mx-2 mb-2" style={{ borderTop: "1px solid var(--sidebar-border)" }} />
-            )}
-            <div className="space-y-0.5">
+            <div className="px-2 space-y-0.5">
               {section.items.map((item) => {
                 const Icon = item.icon;
-                const active = view === item.id;
-                const badge = item.id === "inbox" ? unreadCount : item.id === "tasks" ? taskCount : null;
-                const isCollapsed = !isMobile && collapsed;
+                const isActive = view === item.id;
+                const badge = item.badgeKey === "unread" && unreadCount > 0;
+
                 return (
                   <button
                     key={item.id}
-                    onClick={() => handleNav(item.id)}
-                    className="w-full flex items-center gap-2.5 rounded-lg transition group relative"
+                    onClick={() => onViewChange(item.id)}
+                    className="w-full flex items-center rounded-md transition-colors duration-150 group"
                     style={{
-                      padding: isCollapsed ? "8px" : "9px 12px",
-                      justifyContent: isCollapsed ? "center" : "flex-start",
-                      background: active ? "var(--sidebar-active)" : "transparent",
-                      color: active ? "#FFFFFF" : "var(--sidebar-text)",
+                      padding: collapsed ? "9px 0" : "9px 12px",
+                      justifyContent: collapsed ? "center" : "flex-start",
+                      gap: collapsed ? 0 : 10,
+                      backgroundColor: isActive ? "rgba(37, 99, 235, 0.15)" : "transparent",
+                      color: isActive ? "#FFFFFF" : "#94A3B8",
                     }}
-                    title={isCollapsed ? item.label : undefined}
-                    onMouseEnter={(e) => { if (!active) e.currentTarget.style.background = "var(--sidebar-hover)"; }}
-                    onMouseLeave={(e) => { if (!active) e.currentTarget.style.background = "transparent"; }}
+                    title={collapsed ? item.label : undefined}
+                    onMouseEnter={(e) => {
+                      if (!isActive) e.currentTarget.style.backgroundColor = "#1E293B";
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isActive) e.currentTarget.style.backgroundColor = "transparent";
+                    }}
                   >
-                    <Icon size={18} style={{ color: active ? "#FFFFFF" : "var(--sidebar-icon)", flexShrink: 0 }} />
-                    {!isCollapsed && (
+                    <span className="shrink-0 relative" style={{ color: isActive ? "#60A5FA" : "#94A3B8" }}>
+                      <Icon size={18} />
+                      {badge && collapsed && (
+                        <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-500" />
+                      )}
+                    </span>
+                    {!collapsed && (
                       <>
-                        <span className={`font-medium flex-1 text-left ${isMobile ? "text-[14px]" : "text-[13px]"}`}>{item.label}</span>
-                        {badge > 0 && (
-                          <span
-                            className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full leading-none"
-                            style={{
-                              background: item.id === "inbox" ? "var(--danger)" : "var(--sidebar-hover)",
-                              color: "#FFFFFF",
-                              minWidth: 18,
-                              textAlign: "center",
-                            }}
-                          >
-                            {badge > 99 ? "99+" : badge}
-                          </span>
+                        <span className="text-[13px] font-medium truncate flex-1 text-left">
+                          {item.label}
+                        </span>
+                        {badge && (
+                          <span className="unread-badge">{unreadCount > 99 ? "99+" : unreadCount}</span>
                         )}
                       </>
-                    )}
-                    {isCollapsed && badge > 0 && (
-                      <span
-                        className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full"
-                        style={{ background: "var(--danger)" }}
-                      />
                     )}
                   </button>
                 );
@@ -146,66 +110,100 @@ const SideNav = ({ view, onViewChange, user, onLogout, unreadCount, taskCount, c
             </div>
           </div>
         ))}
+
+        {/* Settings (admin/lead only) */}
+        {isAdmin && (
+          <div>
+            {!collapsed && <div className="nav-section" style={{ marginTop: 8 }}>SYSTEM</div>}
+            <div className="px-2">
+              <button
+                onClick={() => onViewChange("settings")}
+                className="w-full flex items-center rounded-md transition-colors duration-150"
+                style={{
+                  padding: collapsed ? "9px 0" : "9px 12px",
+                  justifyContent: collapsed ? "center" : "flex-start",
+                  gap: collapsed ? 0 : 10,
+                  backgroundColor: view === "settings" ? "rgba(37, 99, 235, 0.15)" : "transparent",
+                  color: view === "settings" ? "#FFFFFF" : "#94A3B8",
+                }}
+                title={collapsed ? "Settings" : undefined}
+                onMouseEnter={(e) => {
+                  if (view !== "settings") e.currentTarget.style.backgroundColor = "#1E293B";
+                }}
+                onMouseLeave={(e) => {
+                  if (view !== "settings") e.currentTarget.style.backgroundColor = "transparent";
+                }}
+              >
+                <Settings size={18} style={{ color: view === "settings" ? "#60A5FA" : "#94A3B8" }} />
+                {!collapsed && <span className="text-[13px] font-medium">Settings</span>}
+              </button>
+            </div>
+          </div>
+        )}
       </nav>
 
-      {/* User section at bottom */}
-      <div className="shrink-0 px-2 pb-3 pt-2" style={{ borderTop: "1px solid var(--sidebar-border)" }}>
+      {/* User + Logout */}
+      <div className="shrink-0 border-t border-slate-700/50 px-2 py-3">
         <div
-          className="flex items-center gap-2.5 rounded-lg p-2"
-          style={{ justifyContent: (!isMobile && collapsed) ? "center" : "flex-start" }}
+          className="flex items-center rounded-md"
+          style={{
+            padding: collapsed ? "6px 0" : "6px 8px",
+            justifyContent: collapsed ? "center" : "flex-start",
+            gap: collapsed ? 0 : 10,
+          }}
         >
-          <Avatar name={user.name} size={(!isMobile && collapsed) ? 28 : 32} />
-          {(isMobile || !collapsed) && (
+          <div
+            className="shrink-0 flex items-center justify-center rounded-full bg-blue-600 text-white font-semibold text-xs select-none"
+            style={{ width: 32, height: 32 }}
+          >
+            {initial}
+          </div>
+          {!collapsed && (
             <div className="flex-1 min-w-0">
-              <div className="text-[13px] font-medium truncate" style={{ color: "var(--sidebar-text)" }}>{user.name}</div>
-              <div className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: "var(--sidebar-muted)" }}>
-                {user.role}
-              </div>
+              <div className="text-[13px] font-medium text-white truncate">{user?.name || "User"}</div>
+              <div className="text-[10px] text-slate-400 uppercase tracking-wider truncate">{user?.role || "member"}</div>
             </div>
           )}
-          {(isMobile || !collapsed) && (
+          {!collapsed && (
+            <button
+              onClick={onChangePassword}
+              className="shrink-0 p-1.5 rounded-md transition-colors duration-150"
+              style={{ color: "#94A3B8" }}
+              title="Change password"
+              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "#1E293B"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
+            >
+              <KeyRound size={15} />
+            </button>
+          )}
+          {!collapsed && (
             <button
               onClick={onLogout}
-              className="p-1.5 rounded-md hover:bg-[var(--sidebar-hover)] transition"
-              style={{ color: "var(--sidebar-muted)" }}
+              className="shrink-0 p-1.5 rounded-md transition-colors duration-150"
+              style={{ color: "#94A3B8" }}
               title="Sign out"
+              onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "#1E293B"; e.currentTarget.style.color = "#F87171"; }}
+              onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; e.currentTarget.style.color = "#94A3B8"; }}
             >
-              <LogOut size={14} />
+              <LogOut size={15} />
             </button>
           )}
         </div>
       </div>
-    </>
+
+      {/* Collapse */}
+      <div className="shrink-0 border-t border-slate-700/50 px-2 py-2">
+        <button
+          onClick={onToggleCollapse}
+          className="w-full flex items-center justify-center rounded-md py-1.5 transition-colors duration-150"
+          style={{ color: "#94A3B8" }}
+          title={collapsed ? "Expand" : "Collapse"}
+          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = "#1E293B"; }}
+          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = "transparent"; }}
+        >
+          {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
+        </button>
+      </div>
+    </aside>
   );
-
-  return (
-    <>
-      {/* Desktop sidebar */}
-      <aside
-        className="hidden lg:flex flex-col h-screen sticky top-0 z-30 transition-all duration-200 shrink-0"
-        style={{
-          width: collapsed ? 64 : 240,
-          background: "var(--sidebar-bg)",
-          borderRight: "1px solid var(--sidebar-border)",
-        }}
-      >
-        {navContent(false)}
-      </aside>
-
-      {/* Mobile drawer overlay */}
-      {mobileOpen && (
-        <div className="lg:hidden fixed inset-0 z-50">
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onMobileClose} />
-          <aside
-            className="absolute left-0 top-0 h-full w-[280px] flex flex-col shadow-2xl"
-            style={{ background: "var(--sidebar-bg)" }}
-          >
-            {navContent(true)}
-          </aside>
-        </div>
-      )}
-    </>
-  );
-};
-
-export default SideNav;
+}

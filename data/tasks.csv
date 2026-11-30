@@ -1,32 +1,155 @@
-id,Timestamp,PM Email,PM Name,Module,Jira Ticket Key,Ticket Title,Task Type,Priority,Expected Ready-for-QA Date,Notes / Dependencies,Assignee Name,Ticket Status,QA Assignee,QA Status,QA Lead Notes,State History,SLA Start,Blocker Reason
-"mt1alrnbp3ukq","2026-08-10","mayank.gandhi@primathon.in","Mayank Gandhi","Backend (Admin)","INFN-2872","John Ellies | Order | Thankyou Page : Tax and Color Line Items Not Received from Backend","Planned","p0_blocker","2026-08-10","","Anuj Gautam","Done","Bhumi Bhatt","Done","","","",""
-"mt1alrnb13z5g","2026-08-10","mayank.gandhi@primathon.in","Mayank Gandhi","Backend (Admin)","INFN-2794","[Shared-DB] Shift Data Read to new shared DB","Planned","p0_blocker","2026-08-10","","Shubham Jindal","In QA","Mohammad Shahik Nawaze","qa_signoff","","[{""state"":""not_received"",""at"":""2026-08-10"",""by"":""mt1amca47wkui""},{""state"":""in_progress"",""at"":""2026-08-20T09:05:51.882Z"",""by"":""mt1amca4ejtci""},{""state"":""qa_signoff"",""at"":""2026-08-20T09:05:53.764Z"",""by"":""mt1amca4ejtci"",""environment"":""""}]","1787216602551",""
-"mt1alrnbn9d60","2026-08-10","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","MOB-1003","Noottan Before Go Live","Planned","p0_blocker","2026-08-10","","Jatin Vashisht","Done","Bhumi Bhatt","Done","","","",""
-"mt1alrnb9staa","2026-08-10","mayank.gandhi@primathon.in","Mayank Gandhi","Backend (Admin)","INFN-2782","Discount revamp","Planned","p1_critical","2026-08-10","","Ashish Kumar","In QA","Vaibhav Pal","not_started","Without stacking feature","[{""state"":""not_received"",""at"":""2026-08-10"",""by"":""mt1amca47wkui""}]","1787216679355",""
-"mt1alrnbxv4jn","2026-08-10","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","OFA-17","Return Prime","Planned","p1_critical","2026-07-29","","Nilesh Vishwakarma","In QA","Umang Gulati","In Progress","","","",""
-"mt1alrnbejxyt","2026-08-10","amit.sharma@primathon.in","Amit Sharma","Frontend (Storefront, OS Apps & Core Features)","GC-458","Revamp Estimated Total on GoKwik Cart","Planned","p1_critical","2026-07-31","","Himanshu Gupta","Done","Vaibhav Pal","Done","Prod deployment remaining","","",""
-"mt1alrnbsdzsc","2026-08-10","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","OFA-28","Loyalty app (1P merchant loyalty admin on Core Loyalty)","Planned","p0_blocker","2026-07-31","","Prince Balhara","In QA","Sumit Tomar","In Progress","1st round of testing completed","","",""
-"mt1alrnbqeit0","2026-08-10","mayank.gandhi@primathon.in","Mayank Gandhi","Backend (Admin)","INFN-2865","Search Single Index","Planned","p1_critical","2026-08-10","","Ayush Gupta","In QA","","Not Started","Will assign the QA as per availability","","",""
-"mt1alrnb8te87","2026-08-10","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","MOB-692","John Ellise - Before Live sanity","Planned","p0_blocker","2026-08-10","","Jatin Vashisht","Done","Bhumi Bhatt","Done","","","",""
-"mt1alrnbho4d0","2026-08-10","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","MOB-1042","kreo-tech theme storefront","Planned","p0_blocker","2026-08-12","You can start 12 aug morning Target qa sign off by 18 Aug","Rahul Patidar & Prasan","In QA","Vaibhav Pal","In Progress","First Round will be completed by wednesday EOD","","",""
-"mt1alrnb93c70","2026-08-10","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","","BBlunt app and horizon theme - In QA tasks","Planned","p1_critical","2026-08-10","In qa task of Priya gupta related to BBlunt app and horizon theme","Priya Gupta","In QA","","Not Started","Will assign the QA as per availability","","",""
-"mt1alrnb6ye8k","2026-08-11","mayank.gandhi@primathon.in","Mayank Gandhi","Backend (Admin)","INFN-1873","Inventory Service - Data model + Core API + Sync + Admin UI + Storefront availability","Adhoc","p0_blocker","2026-08-11","","Harshit Singh","In QA","Nikhil Gautam","Not Started","","","",""
-"mt1alrnbuip4x","2026-08-11","mayank.gandhi@primathon.in","Mayank Gandhi","Backend (Admin)","INFN-2669","Collection | Smart Collection does not include products when filtering by Metaobject condition","Adhoc","p1_critical","2026-08-11","","Prince","To Do","Ujjwal Vats","in_progress","","[{""state"":""reopened"",""at"":""2026-08-11"",""by"":""mt1amca47wkui""},{""state"":""in_progress"",""at"":""2026-08-20T10:48:27.572Z"",""by"":""mt1amca4ejtci""}]","1787222901934",""
-"mt1alrnbgd3x8","2026-08-11","mayank.gandhi@primathon.in","Mayank Gandhi","Backend (Admin)","INFN-2080","Product sync | shopify to GK | Pinned/Unpinned metafield state is not synced from Shopify to GK Admin","Adhoc","p1_critical","2026-08-11","","Prince","QA Sign Off","Ujjwal Vats","not_started","","[{""state"":""not_received"",""at"":""2026-08-11"",""by"":""mt1amca47wkui""}]","1787216679355",""
-"mt1alrnbp91we","2026-08-11","mayank.gandhi@primathon.in","Mayank Gandhi","Backend (Admin)","INFN-1532","BE | Out-of-Stock Products Displayed Despite In-Stock Filter Applied","Adhoc","p1_critical","2026-08-11","Prod Sanity to be done","Ayush","QA Signoff","Bhumi Bhatt","Done","","","",""
-"mt1alrnbpje5n","2026-08-11","mayank.gandhi@primathon.in","Mayank Gandhi","Backend (Admin)","INFN-1844","Discount One Way Sync - Backfill discounts from shopify and keep it in sync with shopify","Planned","p0_blocker","2026-08-13","","Sushil","Dev Testing","","Not Received In QA","","","",""
-"mt1alrnbvxgn6","2026-08-11","alok.srivastava@primathon.in","Alok Shrivastav","Merchant Services","MS-438","WERYZE | two discounts should be applied together","Adhoc","p0_blocker","2026-08-11","","Sandeep Yadav","Done","","Done","","","",""
-"mt1alrnbsdre2","2026-08-12","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","MOB-195","[APP-006] Posthog App - Product analytics integration for merchants","Adhoc","p1_critical","2026-08-12","Ticket is deployed on Production kindly do testing for app once","prince","Done","","Done","","","",""
-"mt1alrnbolvqm","2026-08-12","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","MOB-1774","Ratio Platform Adapter config applied on John Ellies and The Case Factory sandboxes - QA verification needed","Adhoc","p0_blocker","2026-08-12","Test this tomorow shahik","Rohit","QA Sign off","Mohammad Shahik Nawaze","qa_signoff","","[{""state"":""not_received"",""at"":""2026-08-12"",""by"":""mt1amca44hqzc""},{""state"":""in_progress"",""at"":""2026-08-20T09:11:34.007Z"",""by"":""mt1amca4ejtci""},{""state"":""qa_signoff"",""at"":""2026-08-20T09:11:36.638Z"",""by"":""mt1amca4ejtci"",""environment"":""""}]","1787216679355",""
-"mt1alrnbdxwy9","2026-08-13","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","","Werzyze sandbox testing","Adhoc","p1_critical","2026-08-13","","Sandeep","In QA","","Not Started","","","",""
-"mt1alrnbr7yhn","2026-08-13","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","MOB-2086","discount sets sanity","Adhoc","p0_blocker","2026-08-13","","Priya","To Do","Nikhil Gautam","Reopened","","","",""
-"mt1alrnblp2vr","2026-08-13","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","MOB-1791","Upgrade shopkit webhooks and events","Planned","p0_blocker","2026-08-17","Check on all production merchants","Priya","To Do","Shahik Nawaze","Reopened","","","",""
-"mt1alrnbzj3ht","2026-08-14","","","Backend (Admin)","MS-442","MS-442 task","Adhoc","p1_critical","2026-08-14","","Navjeet kajal","QA Sign off","Mohammad Shahik Nawaze","done","","[{""state"":""not_received"",""at"":""2026-08-14"",""by"":null},{""state"":""not_started"",""at"":""2026-08-20T09:17:27.495Z"",""by"":""mt1amca4ejtci"",""assignee"":""mt1amca4ejtci""},{""state"":""in_progress"",""at"":""2026-08-20T09:17:28.677Z"",""by"":""mt1amca4ejtci""},{""state"":""done"",""at"":""2026-08-20T09:17:30.287Z"",""by"":""mt1amca4ejtci""}]","1787216679355",""
-"mt1alrnbox36o","2026-08-14","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","","Prod sanity for clevertap","Planned","p1_critical","2026-08-17","You can do prod sanity for app","eeshu","In QA","Sumit Tomar","Not Started","","","",""
-"mt1alrnbs14jz","2026-08-14","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","OFA-14","OFA-14 Production sanity for app","Planned","p1_critical","2026-08-14","Need to do production sanity for app","eeshu","In QA","Sumit Tomar","Not Started","","","",""
-"mt1alrnba8pj0","2026-08-14","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","OFA-44","Prod sanity for form builder app","Planned","p1_critical","2026-08-14","Prod sanity for form builder app","eeshu","In QA","Sumit Tomar","Not Started","","","",""
-"mt1alrnbhf48o","2026-08-18","mayank.gandhi@primathon.in","Mayank Gandhi","Backend (Admin)","INFN-2431","Loyalty sync to Shopify","Planned","p0_blocker","2026-08-18","Please pick this up on priority","Anuj","In QA","Sumit Tomar","blocked","","[{""state"":""not_received"",""at"":""2026-08-18"",""by"":""mt1amca47wkui""},{""state"":""blocked"",""at"":""2026-08-20T09:23:43.253Z"",""by"":""mt1amca4ejtci"",""blockerReason"":""qwertyu""}]","1787216679355","qwertyu"
-"mt1alrnb5skg3","2026-08-12","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","","Shop.wellversed.com - before live sanity and parity with wellvered.in","Adhoc","p0_blocker","2026-08-12","","Priya Singh","In QA","Nikhil Gautam","In Progress","","","",""
-"mt1alrnbshdxr","2026-08-12","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","","QA Checklist finalisation for MOB","Adhoc","p2_medium","2026-08-12","Will try to pick it this week","Mohammad Shahik Nawaze","In QA","Shahik Nawaze","In Progress","","","",""
-"mt1alrnbrf8qw","2026-08-12","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","","automation e2e Reports for storefront","Planned","p1_critical","2026-08-12","automation e2e  Reports for storefront","","","Mohammad Shahik Nawaze","in_progress","","[{""state"":""not_received"",""at"":""2026-08-12"",""by"":""mt1amca44hqzc""},{""state"":""not_started"",""at"":""2026-08-20T10:22:52.553Z"",""by"":""mt1amca4ejtci"",""assignee"":""mt1amca4ejtci""},{""state"":""in_progress"",""at"":""2026-08-20T10:23:00.399Z"",""by"":""mt1amca4ejtci""}]","1787221326233",""
-"mt1alrnb1o3d8","2026-08-12","priya.singh@primathon.in","Priya Singh","Frontend (Storefront, OS Apps & Core Features)","","Editor sanity on All merchants","Adhoc","p2_medium","2026-08-12","Editor sanity on All merchants","","","","","","","",""
+id,Task,Category,Jira,Week,QA Assignee,Dev Assignee,PM Name,ETA,Status,QA Task Category,QA Started On,Notes,Created By,Created At,Updated At
+"mx2vl7f50528aa0a","Sagar Perfumes","MOB","","","Nikhil Gautam","","","Sign off - Today EOD, Tomorrow 1st half","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f55bd17a7c","Cheekee","MOB","MOB-3501","","Vaibhav Pal","","","1st round completed","Signed Off","","","After live sanity is done here is the after live sanity pointers-https://prima.atlassian.net/browse/MOB-3501?issueKey=MOB-3501&subProduct=jira-software","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f5e37020be","Elra","MOB","","","Bhumi Bhatt","","","1st round completed","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f514f15572","Cohort discount","MOB","","","Sumit Tomar","","","","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f5aa702554","Slide cart(Sandbox)","MOB","OFA-189","","Vaibhav Pal","","","1st round completed","Issue Raised","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f58527eb04","Sprig Store","MOB","","19th - 23rd Oct","Bhumi Bhatt","","","","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f5a565e3b2","Labrada","MOB","","19th - 23rd Oct","Ujjwal Vats Nikhil Gautam","","","","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f5241b5f42","Cheekee After live issues","MOB","https://prima.atlassian.net/browse/MOB-3501","19th - 23rd Oct","Bhumi Bhatt","","","","To Do","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f67c2f0e27","Nashira","MOB","","16th - 20th Nov","Nikhil Gautam","","","","On Hold","","","On hold, will pick when 3.0 will be signed off","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f639932657","Wanderlooms","MOB","","16th - 20th Nov","Sumit Tomar","","","","On Hold","","","On hold, will pick when 3.0 will be signed off","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f6f024c829","TailorAedge","MOB","","2nd - 6th Nov","Umang Gulati","","","","QA Sign Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f65210d8b9","Kreo - Sanity, Parity and new templates testing","MOB","","16th - 20th Nov","Sumit Tomar Bhumi Bhatt","","","","QA Sign Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f609152adc","Adil Qadri","MOB","MOB-3940","16th - 20th Nov","Sumit Tomar Bhumi Bhatt","","","","In Progress","","","Checkout parity (MOB-3940): checkout UI and functionality do not yet match live.
+Discount sync (MOB-3943): Shopify customers have not been synced to GoKwik.
+Slide cart (OFA-311): line prices exclude the discount, and the savings shown are doubled. There are also UI mismatches with live.
+Product confirmation (MOB-4306): pending from the product team.","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f6d8ef83ba","Bblunt mobile App","MOB","","16th - 20th Nov","","","","","Not Received In QA","","","Not received the app yet","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f63edec8cb","Elra 3.0 testing","MOB","","23 Nov - 27 Nov","","","","","Not Received In QA","","","In qa date - 24 NOV","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f674803c98","Wanderlooms 3.0 testing","MOB","","23 Nov - 27 Nov","","","","","Not Received In QA","","","In qa date - 24 NOV","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f64fc84a2b","Nashira 3.0  testing","MOB","","23 Nov - 27 Nov","","","","","Not Received In QA","","","In qa date - 24 NOV","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f66063e3d2","Labrada 3.0 testing","MOB","","23 Nov - 27 Nov","","","","","Not Received In QA","","","In qa date - 24 NOV","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f61a5dc148","Video App","OS FE Apps","","","Ujjwal Vats","","","","In Progress","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f671a4f68a","Meta App","OS FE Apps","","","Sumit Tomar","","","","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f6aa7ba0e5","Bundle App","OS FE Apps","","","Sumit Tomar","","","Issue raised","Dev Pending","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f62ccd94d8","Engage App","OS FE Apps","","","Umang Gulati","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f6cac5602e","Google Sync App changes [ google ads+Ga4, GMC]","OS FE Apps","","","Bhumi Bhatt","","","","In Progress","","","will pick once get bandwidth","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f6a48f108e","Unicommerce App","OS FE Apps","","","Ujjwal Vats","","","","1. One flow confirmation pending from product team (Naman/Aakash)
+2. One prepaid flow testing pending","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f6dd5c239b","Return Prime","OS FE Apps","","","Umang Gulati","","","","To Do","","","Again testing start(today)","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f6a4a0f0ae","Kwikship app - IN QA Eta - 18 sep - In QA - 24 sep","OS FE Apps","","","Vaibhav Pal","","","1st round completed","QA Sign Off","","","Prod sanity is done from QA side","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f6b250875a","Viniculum App - In qa Eta 21 sep [ This app will be done testing on Production - will share details on ticket]","OS FE Apps","","","","","","","To Do","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f6cb8ea3dd","Snapchat pixel - In qa Eta 22 sep - not in QA yet","OS FE Apps","","","Nikhil Gautam","","","","Blocked","","","Some of the mentioned events in PRD are currently not available in SDK need Aakash Singh comment on that ticket","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f60b732d08","Return Prime testing","OS FE Apps","","16th - 20th Nov","Umang Gulati","","","","Signed Off","","","Demo done, not live yet","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f678c33786","KwikCart - Improving empty cart feature testing on os side","OS FE Apps","https://gokwik.atlassian.net/browse/GC-710","19th - 23rd Oct","Vaibhav Pal","","","","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f61383bc14","Chat GPT pixel App","OS FE Apps","https://prima.atlassian.net/browse/OFA-278","2nd - 6th Nov","Bhumi Bhatt","","","","Signed Off","","","Chatgpt Pixel App Update:
+
+OFA-289 - Core app issues - Signed off
+OFA-292 - Product confirmation pending on Discount and COD field @Aakash Singh 
+OFA-291 - Storefront related fix - to do @Priya Singh please assign this to respective dev.","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f75ab313c0","Zoho Inventory App","OS FE Apps","https://prima.atlassian.net/browse/OFA-261","16th - 20th Nov","Nikhil Gautam","","","","In Progress","","","Blocked
+As per dev (Eeshu) - i have setup the inventory , but there is issue came in order/create event due to which stock amount  is not changing , i have raised it to the respective team
+
+Not picked yet","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7b52306e8","Unicommerce App integration with fullfillment","OS FE Apps","","16th - 20th Nov","Ujjwal Vats","","","","Signed Off","","","not live yet","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7d744e5b6","collection API testing - Storefronts","OS FE Apps","","23 Nov - 27 Nov","Umang Gulati","","","","In Progress","","","Collection API – Timeline Update
+Wednesday:
+Worked on Labrada and Sagar Perfume. Cheeke inqa the evening.
+Thursday:
+Picked up Cheeke.
+Verified tickets for Labrada and Sagar Perfume.
+Checked John Rallies.
+Friday:
+Spent half the day blocked due to the sandbox being down.
+Picked up Nootan and Wellversed.
+Raised a ticket for the Wellversed offline issue.
+Evening: KREO work came in.","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f796dc2db5","collection API - Apps","OS FE Apps","","23 Nov - 27 Nov","Sumit Tomar","","","","Not Received In QA","","","1. In bundle app the collection are selected and visible on the Storefront properly but on the checkout the bundle discounts are not available.
+https://sandbox-noottan.dev.gokwik.io/
+2. FBT app is working fine for specific collection products.
+https://sandbox-wellversed.dev.gokwik.io/
+3. In the Video app, when we select for the specific product and specific collection then the videos are not visible on those collections and products.","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7ab97c6e2","Product Import","Backend Tasks","","","Umang Gulati","","","Signoff - Today EOD, Tomorrow 1st half","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f706565ef5","Product Export","Backend Tasks","","","Umang Gulati","","","Signoff - Today EOD, Tomorrow 1st half)","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7cd4a5976","Order Import","Backend Tasks","","","Sumit Tomar","","","Tomorrow EOD - 1st round completed, 2nd inprogress","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f734e87049","Review Export","Backend Tasks","","","Vaibhav Pal","","","","Done","","","Production is pending from dev side","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f70a895837","Order Editing","Backend Tasks","","","Ujjwal Vats","","","1st round completed","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f71a544901","Draft Order","Backend Tasks","","","Ujjwal Vats","","","1st round completed","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7bb79b880","Fulfilment module","Backend Tasks","","","Ujjwal Vats","","","","Signed Off","","","Will be picked today","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7a1f8235f","Return module","Backend Tasks","","","","","","","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7058b4d2a","Order Export - On prod - via API","Backend Tasks","","","Umang Gulati","","","","Issue Raised","","","Data incorrect issue","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f74c777a0e","Customer Export - On prod - via API","Backend Tasks","","","Umang Gulati","","","","Issue Raised","","","Data incorrect issue","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7317e4ca1","INFN-3222","Backend Tasks","https://prima.atlassian.net/browse/INFN-3222","","Bhumi Bhatt","","","","Done","","","released on sandbox -> cannot verify due to no storefront
+will release on production","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7e44c445f","INFN-3252","Backend Tasks","https://prima.atlassian.net/browse/INFN-3252","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f72063cee9","INFN-3218","Backend Tasks","https://prima.atlassian.net/browse/INFN-3218","","Bhumi Bhatt","","","","To Do","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f72305c774","INFN-3254","Backend Tasks","https://prima.atlassian.net/browse/INFN-3254","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f76f629adf","INFN-3325","Backend Tasks","https://prima.atlassian.net/browse/INFN-3325","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7dfffff77","INFN-3227","Backend Tasks","https://prima.atlassian.net/browse/INFN-3227","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f775edc875","GK-20 | Product Sync to GoKwik","Backend Tasks","GK-20","","Nikhil Gautam","","","Will Start after 9:30 today","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7234621c9","INFN-2965","Backend Tasks","https://prima.atlassian.net/browse/INFN-2965","","Nikhil Gautam","","","Will Start after 9:30 today","In Progress","","","This is blocked as we need to enable kwikflow for bblunt-OS has slacked apporv abhishek and raghavan for enabling them) Will pick after doing in QA tickets of labrada","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f767a2551d","INFN-3193","Backend Tasks","https://prima.atlassian.net/browse/INFN-3193","","Ujjwal Vats","","","","Signed Off","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7b9efb276","INFN-3133","Backend Tasks","https://prima.atlassian.net/browse/INFN-3133","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7184b5096","INFN-3123","Backend Tasks","https://prima.atlassian.net/browse/INFN-3123","","Nikhil Gautam","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f776f9eb9b","Metafields","Backend Tasks","https://prima.atlassian.net/browse/INFN-3330","19th - 23rd Oct","Vaibhav Pal","","","","Done","","","Syncing testing is pending on sandbox
+Will start in second half today (21st Oct)","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7fb94ec54","https://docs.google.com/spreadsheets/d/1PKKsT1SMN8Sx7kpr2OEfG7SG5grEphmm8KzSRuirNSk/edit?gid=1961286833#gid=1961286833
+Testcases creation and review for the features to be shipped in OND","Backend Tasks","","19th - 23rd Oct","Mohammad Shahik Nawaze Sumit Tomar","","","By end of this week (23 Oct)","In Progress","","","Till now we have created the testcases for 
+1. Review core
+2. Inventory adoption
+3. Sorting Framework
+4. Tax settings rates","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7be41d065","Kwikflow - Product Sync testing","Backend Tasks","https://prima.atlassian.net/browse/INFN-2964","19th - 23rd Oct","Ujjwal Vats","","","","In Progress","","","Need to connect with dev (Harshit)","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7eaf38ca4","Discount testing ( https://docs.google.com/spreadsheets/d/186nYY126pKlUipryMER_gyCYBuzUu6T0QViuuCCUXyE/edit?gid=1638083632#gid=1638083632 )","Backend Tasks","","19th - 23rd Oct","Nikhil Gautam Mohammad Shahik Nawaze","","","","To Do","","","While testing the Discounts module, we found the following issues in the basic positive flow:
+
+1. Order details page – discount missing: When an order is placed with a discount applied, the discount is not shown on the order details page and the full (undiscounted) order value is displayed.
+
+2. Cart discount (fixed amount) – incorrect calculation: When a cart discount is created with a fixed amount off, it applies incorrectly. E.g., a ₹120 off discount ends up applying a 100% discount on the cart.
+
+3. Bundle discount – false validation error: While creating a bundle discount, validation errors are thrown for Title, Coupon Code and Value even though all these fields are filled.
+
+4. Dynamic tier discount – not getting created: Dynamic tier discounts are failing to create.
+
+5. Free gift coupon – freebies not visible: When a free gift coupon is applied, the freebie products are not shown in the cart.
+
+Please note: These issues were found while testing only the basic positive flow. There are more scenarios still to be tested, such as discounts with minimum requirements (min cart value / min quantity), usage limits, combinations, edge cases and negative flows. We'll pick those up once the above issues are fixed.","","2026-11-30T06:16:57.040Z","2026-11-30T07:17:06.623Z"
+"mx2vl7f79b143164","Need to plan with Aakash and Samarth regarding the testing of App store Ecosystem","Backend Tasks","","19th - 23rd Oct","Mohammad Shahik Nawaze","","","","Done","","","Meeting scheduled ate 3:30 PM today (21 Oct)
+There are around 40 PRD which needs to gone through to get the understanding, create gaps and clarification doc and then prepare the testcases accordingly","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f72470246b","INFN-3256","Backend Tasks","https://prima.atlassian.net/browse/INFN-3256","19th - 23rd Oct","Sumit Tomar","","","","Done","","","Adhoc","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7ebe5bdd8","INFN-3498","Backend Tasks","https://prima.atlassian.net/browse/INFN-3498","2nd - 6th Nov","Ujjwal Vats","","","","Done","","","1. Product price is not updating in the cart: The discounted price is still not reflecting in the cart after applying the discount.
+2. Coupon and discount removal issue:
+a. I created an automatic coupon and then changed its status to Draft, but it is still being applied in the cart.
+b. Currently, only one coupon can be applied, and I am unable to remove the existing discount from the cart to test another discount.
+
+3. discount and order service return 503 frequently
+4. checkout not working in cheeke merchant return error.","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f75ed45414","INFN-3461","Backend Tasks","https://prima.atlassian.net/browse/INFN-3461","2nd - 6th Nov","","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7067cb3c0","INFN-3523","Backend Tasks","https://prima.atlassian.net/browse/INFN-3523","2nd - 6th Nov","Ujjwal Vats","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f710b96ec6","INFN-3480","Backend Tasks","https://prima.atlassian.net/browse/INFN-3480","2nd - 6th Nov","","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7ff10559c","INFN-3450","Backend Tasks","https://prima.atlassian.net/browse/INFN-3450","2nd - 6th Nov","","","","","In QA","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f74e9adcc4","Security PR's","Backend Tasks","","9th - 13th Nov","Ujjwal Vats","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7a55339e0","App Ecosystem testing","Backend Tasks","","16th - 20th Nov","Mohammad Shahik Nawaze Umang Gulati","","","","In Progress","","","Need walkthorugh and PRD from product","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f79750328b","Arya chatbot testing","Backend Tasks","","16th - 20th Nov","Mohammad Shahik Nawaze","","","","On Hold","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f79042f09d","Admin MCP","Backend Tasks","","23 Nov - 27 Nov","Mohammad Shahik Nawaze","","","","In Progress","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7d6a8d317","Automatic apply discount on Cart","Backend Tasks","","16th - 20th Nov","Ujjwal Vats","","","","Signed Off","","","Getting some issues on Prod which working fine on. sandbox","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7b6f05946","INFN-3656","Backend Tasks","https://prima.atlassian.net/browse/INFN-3656","16th - 20th Nov","Ujjwal Vats","","","","Reopened","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f732da0167","New admin UI","Backend Tasks","","23 Nov - 27 Nov","","","","","QA Not Required","","","As discussed with mayank and sushil QA is not required here","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f797ded502","Packing slips","Backend Tasks","","23 Nov - 27 Nov","Mohammad Shahik Nawaze","","","","Not Received In QA","","","By EOD today","","2026-11-30T06:16:57.040Z","2026-11-30T07:12:50.875Z"
+"mx2vl7f77831b7df","Reviews","Backend Tasks","","23 Nov - 27 Nov","","","","","Not Received In QA","","","By EOD today","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f72fdf5ad8","Order Status Page","Backend Tasks","","23 Nov - 27 Nov","","","","","Not Received In QA","","","In QA tomorrow","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f70f732d76","MS-594","Merchant Service","https://prima.atlassian.net/browse/MS-594","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7e3749991","MS-584","Merchant Service","https://prima.atlassian.net/browse/MS-584","","Ujjwal Vats","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f73f21842f","MS-581","Merchant Service","https://prima.atlassian.net/browse/MS-581","","Umang Gulati","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7162f846a","MS-597","Merchant Service","https://prima.atlassian.net/browse/MS-597","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7303dcd1b","MS-590","Merchant Service","https://prima.atlassian.net/browse/MS-590","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f72e825db7","MS-589","Merchant Service","https://prima.atlassian.net/browse/MS-589","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f71bb9b0bc","MOB-3150","Merchant Service","https://prima.atlassian.net/browse/MOB-3150","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7837b9ffa","MS-599","Merchant Service","https://prima.atlassian.net/browse/MS-599","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f77bcb4a24","MOB-3157","Merchant Service","https://prima.atlassian.net/browse/MOB-3157","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7f5f08b7f","MS-603","Merchant Service","https://prima.atlassian.net/browse/MS-603","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f78d1f5bfc","MS-613","Merchant Service","https://prima.atlassian.net/browse/MS-613","","Mohammad Shahik Nawaze","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7c3c8a6b4","MS-614","Merchant Service","https://prima.atlassian.net/browse/MS-614","","Mohammad Shahik Nawaze","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7791a2d0a","MS-615","Merchant Service","http://prima.atlassian.net/browse/MS-615","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f79066b962","MS-617","Merchant Service","https://prima.atlassian.net/browse/MS-617","","Bhumi Bhatt","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7d5d09d23","MS-606","Merchant Service","https://prima.atlassian.net/browse/MS-606","","Bhumi Bhatt","","","","Signed Off","","","changes not reflecting on production","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f78ec96fe8","MS-675","Merchant Service","https://prima.atlassian.net/browse/MS-675","19th - 23rd Oct","Bhumi Bhatt","","","","Done","","","Wellversed Offline merchant","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7506f43b7","MS-670","Merchant Service","https://prima.atlassian.net/browse/MS-670","19th - 23rd Oct","Bhumi Bhatt","","","","Done","","","Wellversed Offline merchant","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7bc0d26a5","MS-668","Merchant Service","https://prima.atlassian.net/browse/MS-668","19th - 23rd Oct","","","","","QA Sign Off","","","Bblunt merchant","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f776164332","MS-676","Merchant Service","https://prima.atlassian.net/browse/MS-676","2nd - 6th Nov","Bhumi Bhatt","","","","Not Received In QA","","","Sagar Perfumes","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f74a2cd3f6","MS-775","Merchant Service","https://prima.atlassian.net/browse/MS-775","16th - 20th Nov","Bhumi Bhatt","","","","To Do","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f71677f18c","MS-780","Merchant Service","https://prima.atlassian.net/browse/MS-780?issueKey=MS-780&subProduct=jira-software","16th - 20th Nov","Umang Gulati","","","","Done","","","","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"
+"mx2vl7f7aabef06e","MS-745","Merchant Service","https://prima.atlassian.net/browse/MS-745","16th - 20th Nov","Ujjwal Vats","","","","QA Sign Off","","","The issue mentioned in this ticket has been resolved. However, when a new variant is created, the product is displayed as New, and it is not counted as a newly added product on the Product Listing Page (PLP).
+
+Tracked in seprate ticket.
+https://prima.atlassian.net/browse/INFN-3670","","2026-11-30T06:16:57.040Z","2026-11-30T06:16:57.040Z"

@@ -1,70 +1,93 @@
 import React from "react";
-import { ExternalLink, AlertCircle } from "lucide-react";
-import AvatarStack from "../../components/ui/AvatarStack";
-import StatusBadge from "../../components/ui/StatusBadge";
-import PriorityChip from "../../components/ui/PriorityChip";
-import Dropdown from "../../components/ui/Dropdown";
-import { isStale, fmtRelative, parseJiraId, jiraUrl } from "../../utils/helpers";
+import { getStatusColor, getCategoryColor, extractJiraKey, getJiraUrl, timeAgo } from "../../constants/statusColors";
+import StatusPill from "../../components/ui/StatusPill";
 
-const TaskCard = ({ task, statuses, peopleByEmail, currentUser, isAdmin, onOpen, onChangeStatus }) => {
-  const status = statuses.find((s) => s.id === task.statusId);
-  const stale = isStale(task, statuses);
-  const owners = task.owners.map((e) => peopleByEmail[e]?.name || e);
-  const ownsThis = task.owners.includes(currentUser.email);
-  const canEditStatus = ownsThis || isAdmin;
+export default function TaskCard({ task, onClick }) {
+  const category = task.Category || "";
+  const status = task.Status || "";
+  const jira = task.Jira || "";
+  const qaAssignee = task["QA Assignee"] || "";
+  const notes = task.Notes || "";
+  const week = task.Week || "";
+  const eta = task.ETA || "";
+
+  const catColor = getCategoryColor(category);
+  const statusColor = getStatusColor(status);
+  const jiraKey = extractJiraKey(jira);
+  const jiraUrl = getJiraUrl(jira);
+  const qaInitial = qaAssignee ? qaAssignee.charAt(0).toUpperCase() : "";
 
   return (
     <div
-      onClick={() => onOpen(task)}
-      className="rounded-xl border p-3.5 active:scale-[0.99] transition relative"
-      style={{ background: "var(--surface)", borderColor: "var(--line)" }}
+      className="bg-white rounded-lg p-4 cursor-pointer transition-all duration-200 hover:shadow-md"
+      style={{
+        border: "1px solid var(--line)",
+        borderLeft: `3px solid ${statusColor.dot}`,
+      }}
+      onClick={onClick}
     >
-      {ownsThis && <span className="absolute left-0 top-3 bottom-3 w-[3px] rounded-r" style={{ background: "var(--accent)" }} />}
-      <div className="flex items-start justify-between gap-2 mb-2">
-        <div className="min-w-0">
-          <div className="text-[11px] uppercase tracking-wider font-medium" style={{ color: "var(--muted)" }}>{task.pod}</div>
-          <div className="mt-0.5 flex flex-wrap gap-1">
-            {task.jira.length > 0 ? task.jira.map((j) => (
-              <a key={j} href={jiraUrl(parseJiraId(j))} target="_blank" rel="noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="text-[12px] px-1.5 py-0.5 rounded font-mono"
-                style={{ background: "var(--surface-2)", color: "var(--ink)" }}>
-                {parseJiraId(j)}
-              </a>
-            )) : <span className="text-[11px]" style={{ color: "var(--muted)" }}>No Jira</span>}
-          </div>
-        </div>
-        <div onClick={(e) => e.stopPropagation()}>
-          {canEditStatus ? (
-            <Dropdown align="right" trigger={<StatusBadge status={status} editable />}>
-              <div className="py-1">
-                {statuses.map((s) => (
-                  <button key={s.id} onClick={() => onChangeStatus(task, s.id)} className="w-full text-left px-2 py-1.5 hover:bg-[var(--surface-2)]">
-                    <span className="px-1.5 py-0.5 rounded text-[11px] font-medium" style={{ background: s.bg, color: s.fg }}>{s.name}</span>
-                  </button>
-                ))}
-              </div>
-            </Dropdown>
-          ) : <StatusBadge status={status} />}
-        </div>
+      {/* Top: Category + Status */}
+      <div className="flex items-center justify-between gap-2">
+        <span
+          className="inline-block px-2 py-0.5 rounded-full text-[11px] font-medium leading-tight truncate"
+          style={{ backgroundColor: catColor.bg, color: catColor.fg }}
+        >
+          {category || "General"}
+        </span>
+        <StatusPill status={status} size="small" />
       </div>
 
-      {task.remarks && (
-        <p className="text-[12.5px] line-clamp-2 mb-2.5" style={{ color: "var(--ink-2)" }}>{task.remarks.split("\n")[0]}</p>
+      {/* Task name */}
+      <p className="font-medium text-sm mt-2.5 line-clamp-2 leading-snug" style={{ color: "var(--ink)" }}>
+        {task.Task || "Untitled Task"}
+      </p>
+
+      {/* Jira */}
+      <div className="mt-1">
+        {jiraKey ? (
+          jiraUrl ? (
+            <a
+              href={jiraUrl} target="_blank" rel="noopener noreferrer"
+              className="text-xs font-mono hover:underline"
+              style={{ color: "var(--accent)" }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {jiraKey}
+            </a>
+          ) : (
+            <span className="text-xs font-mono" style={{ color: "var(--accent)" }}>{jiraKey}</span>
+          )
+        ) : (
+          <span className="text-xs" style={{ color: "var(--muted)" }}>{"\u2014"}</span>
+        )}
+      </div>
+
+      {/* Notes preview */}
+      {notes && (
+        <p className="text-xs mt-2 line-clamp-2 leading-relaxed" style={{ color: "var(--muted)" }}>
+          {notes}
+        </p>
       )}
 
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <AvatarStack names={owners} size={20} />
-          <PriorityChip value={task.priority} />
+      {/* Footer */}
+      <div className="mt-3 pt-2.5 flex items-center justify-between" style={{ borderTop: "1px solid var(--line)" }}>
+        <div className="flex items-center gap-1.5">
+          {qaInitial && (
+            <span
+              className="inline-flex items-center justify-center rounded-full text-white font-medium shrink-0"
+              style={{ width: 20, height: 20, fontSize: 10, backgroundColor: "var(--accent)" }}
+            >
+              {qaInitial}
+            </span>
+          )}
+          <span className="text-xs truncate" style={{ color: "var(--ink)", maxWidth: 120 }}>
+            {qaAssignee || "Unassigned"}
+          </span>
         </div>
-        <div className="text-[10.5px] inline-flex items-center gap-1" style={{ color: stale ? "var(--danger)" : "var(--muted)" }}>
-          {stale && <AlertCircle size={11} />}
-          {fmtRelative(task.updatedAt)}
-        </div>
+        <span className="text-[10px]" style={{ color: "var(--muted)" }}>
+          {timeAgo(task["Updated At"])}
+        </span>
       </div>
     </div>
   );
-};
-
-export default TaskCard;
+}

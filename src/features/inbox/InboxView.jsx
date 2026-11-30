@@ -1,46 +1,43 @@
 import React, { useState, useMemo } from "react";
 import {
   Check, Inbox, ListTodo, AlertTriangle, MessageSquare,
-  ShieldCheck, ChevronDown, ChevronUp, Bell, Circle,
+  ShieldCheck, CheckCircle2, ChevronDown, ChevronUp, Bell, Circle,
   ExternalLink,
 } from "lucide-react";
+import { timeAgo } from "../../constants/statusColors";
 
 const TYPE_META = {
-  task_assigned:  { icon: ListTodo,       label: "Task",       color: "#2563EB" },
-  blocker:        { icon: AlertTriangle,  label: "Blocker",    color: "#DC2626" },
-  escalation:     { icon: AlertTriangle,  label: "Escalated",  color: "#D97706" },
-  qa_signoff:     { icon: ShieldCheck,    label: "Sign Off",   color: "#7C3AED" },
-  pm_verified:    { icon: Check,          label: "Verified",   color: "#059669" },
-  task_done:      { icon: Check,          label: "Done",       color: "#059669" },
-  query:          { icon: MessageSquare,  label: "Query",      color: "#D97706" },
-  query_answered: { icon: MessageSquare,  label: "Answered",   color: "#2563EB" },
+  task_assigned:  { icon: ListTodo,       label: "Task Assigned", color: "#2563EB" },
+  blocker:        { icon: AlertTriangle,  label: "Blocker",       color: "#DC2626" },
+  escalation:     { icon: AlertTriangle,  label: "Escalation",    color: "#D97706" },
+  qa_signoff:     { icon: ShieldCheck,    label: "QA Sign Off",   color: "#7C3AED" },
+  task_done:      { icon: CheckCircle2,   label: "Task Done",     color: "#059669" },
+  query:          { icon: MessageSquare,  label: "Query",         color: "#D97706" },
+  query_answered: { icon: MessageSquare,  label: "Answered",      color: "#2563EB" },
 };
 
-const InboxView = ({ notifications, onMarkRead, onMarkAllRead, onOpenTask }) => {
+const InboxView = ({ currentUser, notifications, onMarkRead, onMarkAllRead, onNavigate }) => {
   const [filter, setFilter] = useState("all");
   const [expandedId, setExpandedId] = useState(null);
 
+  const unreadCount = useMemo(() => notifications.filter(n => !n.isRead).length, [notifications]);
+
   const filtered = useMemo(() => {
-    let list = notifications;
-    if (filter === "unread") list = list.filter((n) => !n.isRead);
-    if (filter === "tasks") list = list.filter((n) => ["task_assigned", "blocker", "qa_signoff", "task_done", "reopened", "sla_breach"].includes(n.type));
-    if (filter === "queries") list = list.filter((n) => ["query", "query_answered"].includes(n.type));
-    return list;
+    switch (filter) {
+      case "unread":
+        return notifications.filter(n => !n.isRead);
+      case "tasks":
+        return notifications.filter(n =>
+          ["task_assigned", "blocker", "escalation", "qa_signoff", "task_done"].includes(n.type)
+        );
+      case "queries":
+        return notifications.filter(n =>
+          ["query", "query_answered"].includes(n.type)
+        );
+      default:
+        return notifications;
+    }
   }, [notifications, filter]);
-
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
-
-  const timeAgo = (iso) => {
-    const diff = Date.now() - new Date(iso).getTime();
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return "now";
-    if (mins < 60) return `${mins}m`;
-    const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs}h`;
-    const days = Math.floor(hrs / 24);
-    if (days < 30) return `${days}d`;
-    return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-  };
 
   const fullTime = (iso) => {
     return new Date(iso).toLocaleString("en-GB", {
@@ -72,9 +69,11 @@ const InboxView = ({ notifications, onMarkRead, onMarkAllRead, onOpenTask }) => 
           </p>
         </div>
         {unreadCount > 0 && (
-          <button onClick={onMarkAllRead}
+          <button
+            onClick={onMarkAllRead}
             className="px-3 py-1.5 border text-[12px] font-medium inline-flex items-center gap-1.5 hover:bg-[var(--surface-2)] transition"
-            style={{ borderColor: "var(--line)", color: "var(--ink-2)", background: "var(--surface)" }}>
+            style={{ borderColor: "var(--line)", color: "var(--ink-2)", background: "var(--surface)" }}
+          >
             <Check size={12} /> Mark all read
           </button>
         )}
@@ -82,18 +81,22 @@ const InboxView = ({ notifications, onMarkRead, onMarkAllRead, onOpenTask }) => 
 
       {/* Filter tabs */}
       <div className="flex items-center gap-0 border-b mb-0" style={{ borderColor: "var(--line)" }}>
-        {filters.map((f) => (
+        {filters.map(f => (
           <button key={f.id} onClick={() => setFilter(f.id)}
             className="px-3 py-2 text-[12px] font-medium relative transition"
             style={{
               color: filter === f.id ? "var(--ink)" : "var(--muted)",
               borderBottom: filter === f.id ? "2px solid var(--ink)" : "2px solid transparent",
               marginBottom: "-1px",
-            }}>
+            }}
+          >
             {f.label}
-            {f.count > 0 && (
+            {f.count != null && f.count > 0 && (
               <span className="ml-1.5 text-[10px] font-mono px-1 py-0.5"
-                style={{ background: filter === f.id ? "var(--ink)" : "var(--surface-2)", color: filter === f.id ? "white" : "var(--muted)" }}>
+                style={{
+                  background: filter === f.id ? "var(--ink)" : "var(--surface-2)",
+                  color: filter === f.id ? "white" : "var(--muted)",
+                }}>
                 {f.count}
               </span>
             )}
@@ -111,17 +114,14 @@ const InboxView = ({ notifications, onMarkRead, onMarkAllRead, onOpenTask }) => 
         </div>
       ) : (
         <div className="border-x" style={{ borderColor: "var(--line)", background: "var(--surface)" }}>
-          {filtered.map((n, i) => {
+          {filtered.map(n => {
             const meta = TYPE_META[n.type] || { icon: Bell, label: n.type, color: "#999" };
             const Icon = meta.icon;
             const hasTask = n.metadata?.taskId;
             const isExpanded = expandedId === n.id;
 
             return (
-              <div key={n.id}
-                className="border-b"
-                style={{ borderColor: "var(--line)" }}
-              >
+              <div key={n.id} className="border-b" style={{ borderColor: "var(--line)" }}>
                 {/* Row */}
                 <button
                   onClick={() => toggleExpand(n)}
@@ -138,8 +138,10 @@ const InboxView = ({ notifications, onMarkRead, onMarkAllRead, onOpenTask }) => 
 
                   {/* Content */}
                   <div className="flex-1 min-w-0 flex items-center gap-3">
-                    <span className={`text-[13px] truncate ${n.isRead ? "font-normal" : "font-semibold"}`}
-                      style={{ color: "var(--ink)" }}>
+                    <span
+                      className={`text-[13px] truncate ${n.isRead ? "font-normal" : "font-semibold"}`}
+                      style={{ color: "var(--ink)" }}
+                    >
                       {n.title}
                     </span>
                     <span className="text-[12px] truncate hidden sm:block" style={{ color: "var(--muted)" }}>
@@ -148,8 +150,10 @@ const InboxView = ({ notifications, onMarkRead, onMarkAllRead, onOpenTask }) => 
                   </div>
 
                   {/* Type label */}
-                  <span className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 hidden sm:inline-block"
-                    style={{ background: `${meta.color}12`, color: meta.color }}>
+                  <span
+                    className="shrink-0 text-[10px] font-medium px-1.5 py-0.5 hidden sm:inline-block"
+                    style={{ background: `${meta.color}12`, color: meta.color }}
+                  >
                     {meta.label}
                   </span>
 
@@ -171,7 +175,9 @@ const InboxView = ({ notifications, onMarkRead, onMarkAllRead, onOpenTask }) => 
                     <div className="ml-[38px] space-y-3">
                       {/* Full message */}
                       <div>
-                        <div className="text-[11px] font-medium uppercase tracking-wider mb-1" style={{ color: "var(--muted)" }}>Message</div>
+                        <div className="text-[11px] font-medium uppercase tracking-wider mb-1" style={{ color: "var(--muted)" }}>
+                          Message
+                        </div>
                         <p className="text-[13px] leading-relaxed" style={{ color: "var(--ink)" }}>
                           {n.message || "No additional details."}
                         </p>
@@ -196,7 +202,7 @@ const InboxView = ({ notifications, onMarkRead, onMarkAllRead, onOpenTask }) => 
                       {/* Action */}
                       {hasTask && (
                         <button
-                          onClick={(e) => { e.stopPropagation(); onOpenTask(n.metadata.taskId); }}
+                          onClick={(e) => { e.stopPropagation(); onNavigate("tasks"); }}
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium text-white hover:opacity-90 transition"
                           style={{ background: "var(--ink)" }}
                         >

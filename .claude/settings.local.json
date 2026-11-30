@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git:*)",
+      "Bash(node:*)",
+      "Bash(npx vite:*)",
+      "Bash(curl -s http://localhost:3001/api/login -H \"Content-Type: application/json\" -d '{\"email\":\"shahik.nawaze@primathon.in\",\"password\":\"Shahik@prima\"}')",
+      "Bash(kill %1)",
+      "Bash([ -f \"/c/Users/Admin/Dashboard/src/features/tasks/TaskCard.jsx\" ])",
+      "Bash([ -f \"/c/Users/Admin/Dashboard/src/features/tasks/TaskReadModal.jsx\" ])",
+      "Bash([ -f \"/c/Users/Admin/Dashboard/src/features/tasks/QAPanel.jsx\" ])",
+      "Bash(break)"
+    ]
+  }
+}

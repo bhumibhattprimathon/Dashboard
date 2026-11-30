@@ -1,99 +1,176 @@
 // ═══════════════════════════════════════════════════════════════════════════
-//  API Client — talks to Express server, CSV is the database
-//  Falls back to localStorage if API is unreachable (offline/dev mode)
+//  API Client — auth-aware, talks to Express server
 // ═══════════════════════════════════════════════════════════════════════════
 
-// In dev: Vite proxy forwards /api → localhost:3001
-// In prod: Express serves both frontend and API on same port
-const API_BASE = "";
+const TOKEN_KEY = "qadash_token";
+const USER_KEY = "qadash_user";
+
+function getToken() {
+  return localStorage.getItem(TOKEN_KEY);
+}
+
+function setToken(token) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+function clearToken() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(USER_KEY);
+}
+
+function getStoredUser() {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setStoredUser(user) {
+  localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
 
 async function apiFetch(path, options = {}) {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
+  const token = getToken();
+  const headers = { "Content-Type": "application/json" };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+
+  const res = await fetch(path, { headers, ...options });
+
+  if (res.status === 401) {
+    clearToken();
+    window.dispatchEvent(new Event("auth:logout"));
+    throw new Error("Session expired");
+  }
+
   if (!res.ok) {
     const err = await res.json().catch(() => ({ error: res.statusText }));
     throw new Error(err.error || "API request failed");
   }
+
   return res.json();
 }
 
-// ── Tasks ─────────────────────────────────────────────────────────────────
+// ── Auth ─────────────────────────────────────────────────────────────────
+
+export async function login(email, password) {
+  const data = await apiFetch("/api/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+  setToken(data.token);
+  setStoredUser(data.user);
+  return data.user;
+}
+
+export async function logout() {
+  try {
+    await apiFetch("/api/logout", { method: "POST" });
+  } catch {}
+  clearToken();
+}
+
+export async function validateSession() {
+  const token = getToken();
+  if (!token) return null;
+  try {
+    const user = await apiFetch("/api/me");
+    setStoredUser(user);
+    return user;
+  } catch {
+    clearToken();
+    return null;
+  }
+}
+
+export { getStoredUser };
+
+// ── Tasks ────────────────────────────────────────────────────────────────
 
 export async function fetchTasks() {
   return apiFetch("/api/tasks");
 }
 
-export async function createTaskAPI(task) {
+export async function createTask(task) {
   return apiFetch("/api/tasks", { method: "POST", body: JSON.stringify(task) });
 }
 
-export async function updateTaskAPI(id, patch) {
+export async function updateTask(id, patch) {
   return apiFetch(`/api/tasks/${id}`, { method: "PUT", body: JSON.stringify(patch) });
 }
 
-export async function deleteTaskAPI(id) {
+export async function deleteTask(id) {
   return apiFetch(`/api/tasks/${id}`, { method: "DELETE" });
 }
 
-export async function bulkImportTasks(tasks) {
-  return apiFetch("/api/tasks/bulk", { method: "POST", body: JSON.stringify({ tasks }) });
-}
-
-// ── Queries ───────────────────────────────────────────────────────────────
-
-export async function fetchQueries() {
-  return apiFetch("/api/queries");
-}
-
-export async function createQueryAPI(query) {
-  return apiFetch("/api/queries", { method: "POST", body: JSON.stringify(query) });
-}
-
-export async function updateQueryAPI(id, patch) {
-  return apiFetch(`/api/queries/${id}`, { method: "PUT", body: JSON.stringify(patch) });
-}
-
-// ── Notifications ─────────────────────────────────────────────────────────
-
-export async function fetchNotifications() {
-  return apiFetch("/api/notifications");
-}
-
-export async function createNotificationAPI(notif) {
-  return apiFetch("/api/notifications", { method: "POST", body: JSON.stringify(notif) });
-}
-
-export async function markNotifReadAPI(id) {
-  return apiFetch(`/api/notifications/${id}`, { method: "PUT", body: JSON.stringify({ isRead: "true" }) });
-}
-
-export async function markAllNotifsReadAPI(userId) {
-  return apiFetch(`/api/notifications/read-all/${userId}`, { method: "PUT" });
-}
-
-// ── Users ─────────────────────────────────────────────────────────────────
+// ── Users ────────────────────────────────────────────────────────────────
 
 export async function fetchUsers() {
   return apiFetch("/api/users");
 }
 
-export async function createUserAPI(user) {
+export async function createUser(user) {
   return apiFetch("/api/users", { method: "POST", body: JSON.stringify(user) });
 }
 
-export async function deleteUserAPI(email) {
-  return apiFetch(`/api/users/${encodeURIComponent(email)}`, { method: "DELETE" });
+export async function updateUser(id, patch) {
+  return apiFetch(`/api/users/${id}`, { method: "PUT", body: JSON.stringify(patch) });
 }
 
-// ── Health check ──────────────────────────────────────────────────────────
+export async function deleteUser(id) {
+  return apiFetch(`/api/users/${id}`, { method: "DELETE" });
+}
 
-export async function checkAPI() {
-  try {
-    await fetch(`${API_BASE}/api/tasks`, { method: "HEAD" });
-    return true;
-  } catch {
-    return false;
-  }
+// ── Settings ─────────────────────────────────────────────────────────────
+
+export async function fetchSettings() {
+  return apiFetch("/api/settings");
+}
+
+export async function updateSettings(patch) {
+  return apiFetch("/api/settings", { method: "PUT", body: JSON.stringify(patch) });
+}
+
+// ── Queries ─────────────────────────────────────────────────────────────
+export async function fetchQueries() {
+  return apiFetch("/api/queries");
+}
+export async function createQuery(data) {
+  return apiFetch("/api/queries", { method: "POST", body: JSON.stringify(data) });
+}
+export async function answerQuery(id, answer) {
+  return apiFetch(`/api/queries/${id}/answer`, { method: "PUT", body: JSON.stringify({ answer }) });
+}
+export async function closeQuery(id) {
+  return apiFetch(`/api/queries/${id}/close`, { method: "PUT" });
+}
+
+// ── Notifications ───────────────────────────────────────────────────────
+export async function fetchNotifications() {
+  return apiFetch("/api/notifications");
+}
+export async function markNotificationRead(id) {
+  return apiFetch(`/api/notifications/${id}/read`, { method: "PUT" });
+}
+export async function markAllNotificationsRead() {
+  return apiFetch("/api/notifications/read-all", { method: "PUT" });
+}
+
+// ── Availability ────────────────────────────────────────────────────────
+export async function fetchAvailability() {
+  return apiFetch("/api/availability");
+}
+export async function updateAvailability(data) {
+  return apiFetch("/api/availability", { method: "PUT", body: JSON.stringify(data) });
+}
+
+// ── Password ───────────────────────────────────────────────────────────
+export async function changePassword(currentPassword, newPassword) {
+  return apiFetch("/api/me/password", { method: "PUT", body: JSON.stringify({ currentPassword, newPassword }) });
+}
+
+// ── Admin ───────────────────────────────────────────────────────────────
+export async function cleanupTasks() {
+  return apiFetch("/api/admin/cleanup", { method: "POST" });
 }

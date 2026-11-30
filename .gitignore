@@ -3,3 +3,12 @@ dist
 .env
 .env.local
 .env.production
+
+# Data files (contain credentials and user data)
+data/
+
+# Temp/build artifacts
+*.log
+.DS_Store
+.vscode/
+.backup/

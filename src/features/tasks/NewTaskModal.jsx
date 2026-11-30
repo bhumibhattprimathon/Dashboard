@@ -1,222 +1,211 @@
-import React, { useState, useEffect } from "react";
-import { X } from "lucide-react";
-import ModalShell from "../../components/ui/ModalShell";
-import { MODULES, PRIORITIES, TASK_TYPES } from "../../store";
+import React, { useState } from "react";
 
-const initialState = {
-  title: "",
-  module: MODULES[0],
-  jiraRaw: "",
-  taskType: TASK_TYPES[0],
-  priority: "p3_medium",
-  expectedQaDate: "",
-  assignee: "",
-  notes: "",
-};
+export default function NewTaskModal({ settings, users, currentUser, onClose, onCreate }) {
+  const [form, setForm] = useState({
+    Task: "",
+    Category: settings.categories[0] || "",
+    Jira: "",
+    Week: "",
+    "QA Assignee": "",
+    "Dev Assignee": "",
+    "PM Name": currentUser.name,
+    ETA: "",
+    Status: "Not Received In QA",
+    "QA Task Category": "",
+    "QA Started On": "",
+    Notes: "",
+  });
+  const [errors, setErrors] = useState({});
+  const [saving, setSaving] = useState(false);
 
-const labelClass = "text-[11px] tracking-widest uppercase font-semibold block mb-1";
+  const set = (key, val) => setForm((f) => ({ ...f, [key]: val }));
 
-const inputStyle = {
-  borderColor: "var(--line-2)",
-  background: "var(--surface)",
-  color: "var(--ink)",
-};
-
-const NewTaskModal = ({ open, onClose, onCreate, qaMembers, currentUser }) => {
-  const [form, setForm] = useState(initialState);
-
-  useEffect(() => {
-    if (!open) setForm(initialState);
-  }, [open]);
-
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!form.title.trim()) return;
-
-    const jiraKeys = form.jiraRaw
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    onCreate({
-      title: form.title.trim(),
-      module: form.module,
-      jiraKeys,
-      taskType: form.taskType,
-      priority: form.priority,
-      expectedQaDate: form.expectedQaDate || null,
-      notes: form.notes,
-      createdBy: currentUser.id,
-      assignee: form.assignee || null,
-    });
-
-    onClose();
+  const validate = () => {
+    const errs = {};
+    if (!form.Task.trim()) errs.Task = "Task name is required";
+    if (!form.Jira.trim()) errs.Jira = "Jira ticket is required";
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
   };
 
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!validate()) return;
+    setSaving(true);
+    try {
+      await onCreate(form);
+    } catch (err) {
+      setErrors({ _form: err.message });
+      setSaving(false);
+    }
+  };
+
+  // QA users for assignee dropdown
+  const qaUsers = users.filter((u) => u.role === "qa" || u.role === "lead");
+
   return (
-    <ModalShell open={open} onClose={onClose} side="right">
-      <form onSubmit={handleSubmit} className="flex flex-col h-full">
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-content" style={{ width: 560, maxWidth: "95vw" }} onClick={(e) => e.stopPropagation()}>
         {/* Header */}
-        <div
-          className="px-5 py-4 border-b flex items-center justify-between shrink-0"
-          style={{ borderColor: "var(--line)" }}
-        >
-          <h3 className="font-display text-xl" style={{ color: "var(--ink)" }}>
-            Submit Task
-          </h3>
-          <button type="button" onClick={onClose} className="p-1 rounded hover:bg-[var(--surface-2)]">
-            <X size={16} style={{ color: "var(--ink-2)" }} />
+        <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: "1px solid var(--line)" }}>
+          <h2 className="text-lg font-semibold" style={{ color: "var(--ink)" }}>New Task</h2>
+          <button onClick={onClose} className="p-1 rounded hover:bg-gray-100 transition" style={{ color: "var(--muted)" }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
-          {/* Title */}
-          <div>
-            <label className={labelClass} style={{ color: "var(--muted)" }}>
-              Title / Summary <span style={{ color: "var(--danger)" }}>*</span>
-            </label>
-            <input
-              required
-              value={form.title}
-              onChange={set("title")}
-              placeholder="Brief description of the task"
-              className="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-              style={inputStyle}
-            />
-          </div>
-
-          {/* Module */}
-          <div>
-            <label className={labelClass} style={{ color: "var(--muted)" }}>Module</label>
-            <select
-              value={form.module}
-              onChange={set("module")}
-              className="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-              style={inputStyle}
-            >
-              {MODULES.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Jira Ticket Keys */}
-          <div>
-            <label className={labelClass} style={{ color: "var(--muted)" }}>Jira Ticket Keys</label>
-            <input
-              value={form.jiraRaw}
-              onChange={set("jiraRaw")}
-              placeholder="KEY-123, KEY-456"
-              className="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-              style={inputStyle}
-            />
-          </div>
-
-          {/* Task Type */}
-          <div>
-            <label className={labelClass} style={{ color: "var(--muted)" }}>Task Type</label>
-            <select
-              value={form.taskType}
-              onChange={set("taskType")}
-              className="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-              style={inputStyle}
-            >
-              {TASK_TYPES.map((t) => (
-                <option key={t} value={t}>{t}</option>
-              ))}
-            </select>
-          </div>
-
-          {/* Priority */}
-          <div>
-            <label className={labelClass} style={{ color: "var(--muted)" }}>Priority</label>
-            <div className="flex flex-wrap gap-2 mt-0.5">
-              {Object.entries(PRIORITIES).map(([key, { label, bg, fg }]) => {
-                const active = form.priority === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setForm((f) => ({ ...f, priority: key }))}
-                    className="px-3 py-1.5 rounded-lg text-xs font-medium border transition"
-                    style={{
-                      background: active ? bg : "var(--surface)",
-                      color: active ? fg : "var(--ink-2)",
-                      borderColor: active ? fg : "var(--line-2)",
-                    }}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4" style={{ maxHeight: "70vh", overflowY: "auto" }}>
+          {errors._form && (
+            <div className="text-sm px-3 py-2 rounded-lg" style={{ background: "#FEF2F2", color: "var(--danger)" }}>
+              {errors._form}
             </div>
-          </div>
+          )}
 
-          {/* Expected QA Date */}
+          {/* Task Name (mandatory) */}
           <div>
-            <label className={labelClass} style={{ color: "var(--muted)" }}>Expected QA Date</label>
+            <label className="form-label">Task Name <span style={{ color: "var(--danger)" }}>*</span></label>
             <input
-              type="date"
-              value={form.expectedQaDate}
-              onChange={set("expectedQaDate")}
-              className="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-              style={inputStyle}
+              type="text"
+              className={`form-input ${errors.Task ? "border-red-400" : ""}`}
+              value={form.Task}
+              onChange={(e) => set("Task", e.target.value)}
+              placeholder="e.g. Sagar Perfumes - Before Live Sanity"
+              autoFocus
             />
+            {errors.Task && <p className="text-xs mt-1" style={{ color: "var(--danger)" }}>{errors.Task}</p>}
           </div>
 
-          {/* Assign QA — only visible for Lead role */}
-          {currentUser?.role === "lead" && (
+          {/* Jira (mandatory) */}
+          <div>
+            <label className="form-label">Jira Ticket <span style={{ color: "var(--danger)" }}>*</span></label>
+            <input
+              type="text"
+              className={`form-input ${errors.Jira ? "border-red-400" : ""}`}
+              value={form.Jira}
+              onChange={(e) => set("Jira", e.target.value)}
+              placeholder="e.g. MOB-3501 or full Jira URL"
+            />
+            {errors.Jira && <p className="text-xs mt-1" style={{ color: "var(--danger)" }}>{errors.Jira}</p>}
+          </div>
+
+          {/* Category + Status — 2 col */}
+          <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className={labelClass} style={{ color: "var(--muted)" }}>Assign QA</label>
-              <select
-                value={form.assignee}
-                onChange={set("assignee")}
-                className="w-full px-3 py-2 rounded-lg border text-sm outline-none"
-                style={inputStyle}
-              >
-                <option value="">-- Unassigned --</option>
-                {qaMembers.map((m) => (
-                  <option key={m.id} value={m.id}>{m.name}</option>
-                ))}
+              <label className="form-label">Category</label>
+              <select className="form-select" value={form.Category} onChange={(e) => set("Category", e.target.value)}>
+                <option value="">Select</option>
+                {settings.categories.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
-          )}
-          {(currentUser?.role === "pm" || currentUser?.role === "product") && (
-            <p className="text-[11px] px-1" style={{ color: "var(--muted)" }}>
-              Task will be auto-assigned to QA Lead for assignment.
-            </p>
-          )}
+            <div>
+              <label className="form-label">Status</label>
+              <select className="form-select" value={form.Status} onChange={(e) => set("Status", e.target.value)}>
+                {settings.statuses.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            </div>
+          </div>
 
-          {/* Notes / Dependencies */}
+          {/* QA Assignee + Dev Assignee — 2 col */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="form-label">QA Assignee</label>
+              <select className="form-select" value={form["QA Assignee"]} onChange={(e) => set("QA Assignee", e.target.value)}>
+                <option value="">Unassigned</option>
+                {qaUsers.map((u) => <option key={u.id} value={u.name}>{u.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="form-label">Dev Assignee</label>
+              <input
+                type="text"
+                className="form-input"
+                value={form["Dev Assignee"]}
+                onChange={(e) => set("Dev Assignee", e.target.value)}
+                placeholder="Developer name"
+              />
+            </div>
+          </div>
+
+          {/* PM Name + QA Task Category — 2 col */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="form-label">PM Name</label>
+              <input
+                type="text"
+                className="form-input"
+                value={form["PM Name"]}
+                onChange={(e) => set("PM Name", e.target.value)}
+              />
+            </div>
+            <div>
+              <label className="form-label">QA Task Category</label>
+              <select className="form-select" value={form["QA Task Category"]} onChange={(e) => set("QA Task Category", e.target.value)}>
+                <option value="">Select</option>
+                <option value="New">New</option>
+                <option value="Spill">Spill</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Week + ETA — 2 col */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="form-label">Week</label>
+              <input
+                type="text"
+                className="form-input"
+                value={form.Week}
+                onChange={(e) => set("Week", e.target.value)}
+                placeholder="e.g. 23 Nov - 27 Nov"
+              />
+            </div>
+            <div>
+              <label className="form-label">ETA</label>
+              <input
+                type="text"
+                className="form-input"
+                value={form.ETA}
+                onChange={(e) => set("ETA", e.target.value)}
+                placeholder="e.g. 1st round completed"
+              />
+            </div>
+          </div>
+
+          {/* QA Started On */}
           <div>
-            <label className={labelClass} style={{ color: "var(--muted)" }}>Notes / Dependencies</label>
-            <textarea
-              rows={3}
-              value={form.notes}
-              onChange={set("notes")}
-              placeholder="Any blockers, dependencies, or additional context..."
-              className="w-full px-3 py-2 rounded-lg border text-sm outline-none resize-none"
-              style={inputStyle}
+            <label className="form-label">QA Started On</label>
+            <input
+              type="date"
+              className="form-input"
+              value={form["QA Started On"]}
+              onChange={(e) => set("QA Started On", e.target.value)}
             />
           </div>
-        </div>
+
+          {/* Notes */}
+          <div>
+            <label className="form-label">Notes</label>
+            <textarea
+              className="form-input"
+              rows={3}
+              value={form.Notes}
+              onChange={(e) => set("Notes", e.target.value)}
+              placeholder="Additional notes or dependencies..."
+            />
+          </div>
+        </form>
 
         {/* Footer */}
-        <div className="px-5 py-4 border-t shrink-0" style={{ borderColor: "var(--line)" }}>
-          <button
-            type="submit"
-            className="w-full py-2.5 rounded-lg text-sm font-semibold text-white hover:brightness-110 transition"
-            style={{ background: "var(--accent)" }}
-          >
-            Submit Task
+        <div className="flex items-center justify-end gap-3 px-6 py-4" style={{ borderTop: "1px solid var(--line)" }}>
+          <button type="button" className="btn-secondary" onClick={onClose} disabled={saving}>
+            Cancel
+          </button>
+          <button type="submit" className="btn-primary" onClick={handleSubmit} disabled={saving}>
+            {saving ? "Creating..." : "Create Task"}
           </button>
         </div>
-      </form>
-    </ModalShell>
+      </div>
+    </div>
   );
-};
-
-export default NewTaskModal;
+}

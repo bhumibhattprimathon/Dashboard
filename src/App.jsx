@@ -1,607 +1,394 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import * as store from "./store";
-import { notify, updateTabBadge } from "./notifications";
-import { parseGoogleSheetUrl, fetchSheet } from "./sheets";
-import { parseCSVRow } from "./utils/parseCSVRow";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import * as api from "./api";
 
-import SetupScreen from "./features/sheets/SetupScreen";
+import LoginScreen from "./features/login/LoginScreen";
 import TopBar from "./components/layout/TopBar";
 import SideNav from "./components/layout/SideNav";
-
-import HomeView from "./features/home/HomeView";
 import TasksView from "./features/tasks/TasksView";
-import TaskDetailPanel from "./features/tasks/TaskDetailPanel";
-import NewTaskModal from "./features/tasks/NewTaskModal";
-import ConnectSheetModal from "./features/tasks/ImportSheetModal";
-import InboxView from "./features/inbox/InboxView";
-import QueriesView from "./features/queries/QueriesView";
-import AvailabilityView from "./features/availability/AvailabilityView";
 import AnalyticsView from "./features/analytics/AnalyticsView";
-import PMDashboardView from "./features/pm/PMDashboardView";
-import UserManagement from "./features/admin/UserManagement";
-import CSVImportModal from "./features/admin/CSVImportModal";
+import AvailabilityView from "./features/availability/AvailabilityView";
+import QueriesView from "./features/queries/QueriesView";
+import InboxView from "./features/inbox/InboxView";
+import SettingsView from "./features/settings/SettingsView";
+import CommandView from "./features/command/CommandView";
+import NewTaskModal from "./features/tasks/NewTaskModal";
+import ChangePasswordModal from "./components/ui/ChangePasswordModal";
 
 const VIEW_TITLES = {
-  home: "Dashboard",
   tasks: "Tasks",
-  inbox: "Inbox",
+  analytics: "Analytics",
+  availability: "Availability",
+  command: "Ask Me",
   queries: "Queries",
-  availability: "QA Board",
-  analytics: "Intelligence",
-  pm_dashboard: "My Submissions",
-  users: "User Management",
+  inbox: "Inbox",
+  settings: "Settings",
 };
 
+const VALID_VIEWS = ["tasks", "analytics", "availability", "command", "queries", "inbox", "settings"];
+
+function getViewFromHash() {
+  const hash = window.location.hash.replace("#/", "").replace("#", "");
+  return VALID_VIEWS.includes(hash) ? hash : "tasks";
+}
+
 export default function App() {
-  // ── Session (persisted) ──────────────────────────────────────────────
-  const [user, setUser] = useState(() => store.getUser());
-  const [view, setView] = useState(() => {
-    try { return sessionStorage.getItem("qadash_view") || "home"; } catch { return "home"; }
-  });
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+  const [user, setUser] = useState(null);
+  const [authChecked, setAuthChecked] = useState(false);
+  const [view, setView] = useState(getViewFromHash);
+  const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem("qadash_sidebar") === "collapsed"; } catch { return false; }
   });
 
-  const changeView = useCallback((v) => {
-    setView(v);
-    try { sessionStorage.setItem("qadash_view", v); } catch {}
-  }, []);
-
-  const toggleSidebar = useCallback(() => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      try { localStorage.setItem("qadash_sidebar", next ? "collapsed" : "expanded"); } catch {}
-      return next;
-    });
-  }, []);
-
-  // One-time data wipe: clear all legacy seed data
-  useMemo(() => {
-    if (!localStorage.getItem("qadash_data_wiped_v1")) {
-      store.clearAll();
-      localStorage.setItem("qadash_data_wiped_v1", "1");
-    }
-  }, []);
-
-  // ── Sync from API on load ──────────────────────────────────────────────
-  // Users: load from API → rebuild localStorage with hashed passwords
-  // Tasks: load from API → convert to internal task objects
-  const [apiReady, setApiReady] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function syncFromAPI() {
-      try {
-        // Sync users
-        const csvUsers = await api.fetchUsers();
-        if (cancelled) return;
-        const oldUsers = store.getUsers();
-        const newUsers = [];
-        for (const row of csvUsers) {
-          const email = (row.Email || "").toLowerCase().trim();
-          const name = (row.Name || "").trim();
-          if (!name || !email) continue;
-          const role = (row.Role || "qa").toLowerCase();
-          const password = row.Password || (name.split(/\s+/)[0] + "@prima");
-          const existing = oldUsers.find((u) => u.email === email);
-          const passwordHash = await store._hashPassword(password);
-          newUsers.push({
-            id: row.id || existing?.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
-            name, email, role, passwordHash,
-            createdAt: existing?.createdAt || new Date().toISOString(),
-          });
-        }
-        store.setUsers(newUsers);
-        // Refresh session user
-        const sessionUser = store.getUser();
-        if (sessionUser) {
-          const updated = newUsers.find((u) => u.id === sessionUser.id || u.email === sessionUser.email);
-          if (updated) { store.setCurrentUser(updated); setUser(updated); }
-        }
-
-        // Sync tasks
-        const csvTasks = await api.fetchTasks();
-        if (cancelled) return;
-        const existingTasks = store.getTasks();
-        const existingIds = new Set(existingTasks.map((t) => t.id));
-        // Build task objects from API rows
-        const apiTasks = csvTasks.map((row) => {
-          // Match QA Assignee by name, partial name, last name, or email
-          const qaField = (row["QA Assignee"] || row["Assignee Email"] || "").trim().toLowerCase();
-          const qaUser = qaField ? newUsers.find((u) => {
-            const n = u.name.toLowerCase();
-            const parts = n.split(/\s+/);
-            const qParts = qaField.split(/\s+/);
-            return n === qaField || // exact match
-              u.email.toLowerCase() === qaField || // email match
-              parts[0] === qaField || // first name match
-              parts[parts.length - 1] === qParts[qParts.length - 1] || // last name match
-              n.includes(qaField) || qaField.includes(parts[0]); // partial match
-          }) : null;
-          // Match PM by name or email
-          const pmName = (row["PM Name"] || "").trim();
-          const pmEmail = (row["PM Email"] || row["Created By"] || "").trim();
-          const pmUser = pmEmail ? newUsers.find((u) => u.email === pmEmail.toLowerCase() || u.name.toLowerCase() === pmEmail.toLowerCase()) : (pmName ? newUsers.find((u) => u.name.toLowerCase() === pmName.toLowerCase()) : null);
-          const jiraRaw = (row["Jira Ticket Key"] || row["Jira Keys"] || "").trim();
-          const stateRaw = (row["QA Status"] || row["State"] || "not_received").toLowerCase().replace(/\s+/g, "_");
-          const validStates = store.getTaskStates();
-          let stateHistory;
-          try {
-            stateHistory = row["State History"] ? JSON.parse(row["State History"]) : null;
-          } catch { stateHistory = null; }
-          const finalState = validStates[stateRaw] ? stateRaw : "not_received";
-          const timestamp = row.Timestamp || row["Created At"] || new Date().toISOString();
-          return {
-            id: row.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
-            title: (row["Ticket Title"] || row["Title"] || "").trim(),
-            module: (row.Module || "Other").trim(),
-            jiraKeys: jiraRaw ? jiraRaw.split(/[,;|]/).map((s) => s.trim()).filter(Boolean) : [],
-            taskType: (row["Task Type"] || "Planned").trim(),
-            priority: row.Priority || "p3_medium",
-            expectedQaDate: (row["Expected Ready-for-QA Date"] || row["Expected QA Date"] || "").trim() || null,
-            notes: (row["Notes / Dependencies"] || row["Notes"] || "").trim(),
-            devAssignee: (row["Assignee Name"] || "").trim(),
-            ticketStatus: (row["Ticket Status"] || "").trim(),
-            leadNotes: (row["QA Lead Notes"] || "").trim(),
-            state: finalState,
-            createdBy: pmUser?.id || null,
-            assignee: qaUser?.id || null,
-            source: "api",
-            createdAt: timestamp,
-            updatedAt: timestamp,
-            stateHistory: stateHistory || [{ state: finalState, at: timestamp, by: pmUser?.id || null }],
-            slaStart: row["SLA Start"] ? Number(row["SLA Start"]) : Date.now(),
-            blockerReason: row["Blocker Reason"] || "",
-            signoffNotes: "",
-            pmVerifyNotes: "",
-          };
-        });
-        // Replace all tasks with API data
-        store.setTasks(apiTasks);
-
-        // Sync queries from API
-        try {
-          const apiQueries = await api.fetchQueries();
-          if (!cancelled) store.setQueries(apiQueries);
-        } catch {}
-
-        // Sync notifications from API
-        try {
-          const apiNotifs = await api.fetchNotifications();
-          if (!cancelled) store.setAllNotifications(apiNotifs);
-        } catch {}
-
-        setApiReady(true);
-        reload();
-      } catch {
-        // API not available — fall back to localStorage
-        setApiReady(false);
-        // Try loading from static CSV as fallback
-        try {
-          const usersRes = await fetch("/users.csv?" + Date.now());
-          if (usersRes.ok) {
-            const text = await usersRes.text();
-            const lines = text.split(/\r?\n/).filter((l) => l.trim());
-            if (lines.length >= 2) {
-              const headers = parseCSVRow(lines[0]).map((h) => h.trim());
-              const oldUsers = store.getUsers();
-              const newUsers = [];
-              for (let i = 1; i < lines.length; i++) {
-                const cells = parseCSVRow(lines[i]);
-                if (cells.every((c) => !c.trim())) continue;
-                const row = {};
-                headers.forEach((h, idx) => { row[h] = (cells[idx] || "").trim(); });
-                if (!row["Name"] || !row["Email"]) continue;
-                const email = row["Email"].toLowerCase().trim();
-                const existing = oldUsers.find((u) => u.email === email);
-                const pw = row["Password"] || (row["Name"].split(/\s+/)[0] + "@prima");
-                const passwordHash = await store._hashPassword(pw);
-                newUsers.push({
-                  id: row["id"] || existing?.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
-                  name: row["Name"], email, role: (row["Role"] || "qa").toLowerCase(), passwordHash,
-                  createdAt: existing?.createdAt || new Date().toISOString(),
-                });
-              }
-              store.setUsers(newUsers);
-              const sessionUser = store.getUser();
-              if (sessionUser) {
-                const updated = newUsers.find((u) => u.id === sessionUser.id || u.email === sessionUser.email);
-                if (updated) { store.setCurrentUser(updated); setUser(updated); }
-              }
-            }
-          }
-        } catch {}
-        reload();
-      }
-    }
-    syncFromAPI();
-    return () => { cancelled = true; };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── Data ──────────────────────────────────────────────────────────────
-  const [tasks, setTasks] = useState(() => store.getTasks());
-  const [users, setUsers] = useState(() => store.getUsers());
-  const [queries, setQueries] = useState(() => store.getQueries());
-  const [availability, setAvailability] = useState(() => store.getAvailability());
+  // Data
+  const [tasks, setTasks] = useState([]);
+  const [users, setUsers] = useState([]);
+  const [settings, setSettings] = useState({ categories: [], statuses: [] });
+  const [queries, setQueries] = useState([]);
   const [notifications, setNotifications] = useState([]);
-  const [csvImportMode, setCsvImportMode] = useState(null); // "tasks" | "users" | null
-  const [creating, setCreating] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [openTask, setOpenTask] = useState(null);
+  const [availability, setAvailability] = useState([]);
 
   const userRef = useRef(user);
   userRef.current = user;
 
-  const reload = useCallback(() => {
-    setTasks(store.getTasks());
-    setUsers(store.getUsers());
-    setQueries(store.getQueries());
-    setAvailability(store.getAvailability());
-    const u = userRef.current;
-    if (u) setNotifications(store.getNotifications(u.id));
+  // Show create task modal from TopBar
+  const [showQuickCreate, setShowQuickCreate] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
+
+  // ── Hash-based URL routing ──────────────────────────────────────────
+  const navigate = useCallback((v) => {
+    setView(v);
+    window.location.hash = `#/${v}`;
+  }, []);
+
+  // Listen for browser back/forward
+  useEffect(() => {
+    const handler = () => setView(getViewFromHash());
+    window.addEventListener("hashchange", handler);
+    return () => window.removeEventListener("hashchange", handler);
+  }, []);
+
+  // Sync hash on initial view
+  useEffect(() => {
+    if (!window.location.hash) window.location.hash = `#/${view}`;
+  }, []);
+
+  // Auth check
+  useEffect(() => {
+    api.validateSession().then((u) => {
+      if (u) setUser(u);
+      setAuthChecked(true);
+    });
   }, []);
 
   useEffect(() => {
-    if (user) setNotifications(store.getNotifications(user.id));
-  }, [user]);
+    const handler = () => { setUser(null); };
+    window.addEventListener("auth:logout", handler);
+    return () => window.removeEventListener("auth:logout", handler);
+  }, []);
 
-  // ── Poll API for fresh data every 15s (keeps remote devices in sync) ──
-  useEffect(() => {
-    if (!apiReady || !user) return;
-    const poll = async () => {
-      try {
-        const [csvTasks, apiQueries, apiNotifs] = await Promise.all([
-          api.fetchTasks(),
-          api.fetchQueries(),
-          api.fetchNotifications(),
-        ]);
-        const currentUsers = store.getUsers();
-        const apiTasks = csvTasks.map((row) => {
-          const qaField = (row["QA Assignee"] || row["Assignee Email"] || "").trim().toLowerCase();
-          const qaUser = qaField ? currentUsers.find((u) => {
-            const n = u.name.toLowerCase();
-            const parts = n.split(/\s+/);
-            return n === qaField || u.email.toLowerCase() === qaField || parts[0] === qaField || n.includes(qaField) || qaField.includes(parts[0]);
-          }) : null;
-          const pmEmail = (row["PM Email"] || row["Created By"] || "").trim();
-          const pmUser = pmEmail ? currentUsers.find((u) => u.email === pmEmail.toLowerCase() || u.name.toLowerCase() === pmEmail.toLowerCase()) : null;
-          const jiraRaw = (row["Jira Ticket Key"] || row["Jira Keys"] || "").trim();
-          const stateRaw = (row["QA Status"] || row["State"] || "not_received").toLowerCase().replace(/\s+/g, "_");
-          const validStates = store.getTaskStates();
-          let stateHistory;
-          try { stateHistory = row["State History"] ? JSON.parse(row["State History"]) : null; } catch { stateHistory = null; }
-          const finalState = validStates[stateRaw] ? stateRaw : "not_received";
-          const timestamp = row.Timestamp || row["Created At"] || new Date().toISOString();
-          return {
-            id: row.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 7)),
-            title: (row["Ticket Title"] || row["Title"] || "").trim(),
-            module: (row.Module || "Other").trim(),
-            jiraKeys: jiraRaw ? jiraRaw.split(/[,;|]/).map((s) => s.trim()).filter(Boolean) : [],
-            taskType: (row["Task Type"] || "Planned").trim(),
-            priority: row.Priority || "p3_medium",
-            expectedQaDate: (row["Expected Ready-for-QA Date"] || row["Expected QA Date"] || "").trim() || null,
-            notes: (row["Notes / Dependencies"] || row["Notes"] || "").trim(),
-            devAssignee: (row["Assignee Name"] || "").trim(),
-            ticketStatus: (row["Ticket Status"] || "").trim(),
-            leadNotes: (row["QA Lead Notes"] || "").trim(),
-            state: finalState,
-            createdBy: pmUser?.id || null,
-            assignee: qaUser?.id || null,
-            source: "api",
-            createdAt: timestamp,
-            updatedAt: timestamp,
-            stateHistory: stateHistory || [{ state: finalState, at: timestamp, by: pmUser?.id || null }],
-            slaStart: row["SLA Start"] ? Number(row["SLA Start"]) : Date.now(),
-            blockerReason: row["Blocker Reason"] || "",
-            signoffNotes: "",
-            pmVerifyNotes: "",
-          };
-        });
-        store.setTasks(apiTasks);
-        store.setQueries(apiQueries);
-        store.setAllNotifications(apiNotifs);
-        reload();
-      } catch {}
-    };
-    const id = setInterval(poll, 15000);
-    return () => clearInterval(id);
-  }, [apiReady, user, reload]);
+  // Track last manual edit time — poll skips if recent edit happened
+  const lastEditRef = useRef(0);
+  const markEdited = () => { lastEditRef.current = Date.now(); };
 
-  // ── SLA breach notification (every 30s) ──────────────────────────────
+  // Initial data load (runs once on login)
+  const loadData = useCallback(async () => {
+    if (!userRef.current) return;
+    try {
+      const [t, u, s, q, n, a] = await Promise.all([
+        api.fetchTasks(),
+        api.fetchUsers(),
+        api.fetchSettings(),
+        api.fetchQueries().catch(() => []),
+        api.fetchNotifications().catch(() => []),
+        api.fetchAvailability().catch(() => []),
+      ]);
+      setTasks(t);
+      setUsers(u);
+      setSettings(s);
+      setQueries(q);
+      setNotifications(n);
+      setAvailability(a);
+    } catch (err) {
+      console.error("Failed to load data:", err);
+    }
+  }, []);
+
+  // Silent background sync — only syncs if no recent edits, doesn't touch tasks if unchanged
+  const silentSync = useCallback(async () => {
+    if (!userRef.current) return;
+    // Skip if user edited something in the last 10 seconds
+    if (Date.now() - lastEditRef.current < 10000) return;
+    try {
+      const [n, q] = await Promise.all([
+        api.fetchNotifications().catch(() => null),
+        api.fetchQueries().catch(() => null),
+      ]);
+      // Only update notifications and queries (lightweight, won't cause table re-render)
+      if (n) setNotifications(n);
+      if (q) setQueries(q);
+    } catch {}
+  }, []);
+
+  useEffect(() => { if (user) loadData(); }, [user, loadData]);
+
+  // Background poll — only syncs notifications/queries, every 30s, skips if recent edit
   useEffect(() => {
     if (!user) return;
-    const check = () => {
-      store.getTasks().forEach((task) => {
-        if (task.state === "done") return;
-        const sla = store.getTaskSLA(task);
-        if (sla.breached && task.state === "blocked") {
-          addNotif({
-            toUserId: task.createdBy,
-            type: "sla_breach",
-            title: "SLA breached — blocked task",
-            message: `"${task.title || task.jiraKeys?.join(", ")}" blocked too long`,
-            metadata: { taskId: task.id },
-          });
-          reload();
-        }
-      });
-    };
-    check();
-    const id = setInterval(check, 30000);
+    const id = setInterval(silentSync, 30000);
     return () => clearInterval(id);
-  }, [user, reload]);
+  }, [user, silentSync]);
 
-  // ── Auth ──────────────────────────────────────────────────────────────
-  const handleSetup = (authedUser) => {
-    store.setCurrentUser(authedUser);
-    setUser(authedUser);
-    reload();
-  };
+  // Handlers
+  const handleLogin = (u) => setUser(u);
 
-  const handleLogout = () => {
-    store.clearCurrentUser();
+  const handleLogout = async () => {
+    await api.logout();
     setUser(null);
-    changeView("home");
+    navigate("tasks");
   };
 
-  // ── Sync helper: convert task to CSV row and push to API ───────────────
-  const taskToCSVRow = (task) => {
-    const qaUser = store.getUserById(task.assignee);
-    const creatorUser = store.getUserById(task.createdBy);
-    return {
-      id: task.id,
-      Timestamp: task.createdAt || "",
-      "PM Email": creatorUser?.email || "",
-      "PM Name": creatorUser?.name || "",
-      Module: task.module,
-      "Jira Ticket Key": (task.jiraKeys || []).join(", "),
-      "Ticket Title": task.title,
-      "Task Type": task.taskType,
-      Priority: task.priority,
-      "Expected Ready-for-QA Date": task.expectedQaDate || "",
-      "Notes / Dependencies": task.notes || "",
-      "Assignee Name": task.devAssignee || "",
-      "Ticket Status": task.ticketStatus || "",
-      "QA Assignee": qaUser?.name || "",
-      "QA Status": task.state,
-      "QA Lead Notes": task.leadNotes || "",
-      "State History": JSON.stringify(task.stateHistory || []),
-      "SLA Start": task.slaStart || "",
-      "Blocker Reason": task.blockerReason || "",
-    };
+  const toggleSidebar = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try { localStorage.setItem("qadash_sidebar", next ? "collapsed" : "expanded"); } catch {}
+      return next;
+    });
   };
 
-  const syncTaskToAPI = (task) => {
-    if (!task) return;
-    api.updateTaskAPI(task.id, taskToCSVRow(task)).catch(() => {});
+  // ── Task CRUD (optimistic updates — no full reload) ──────────────────
+  const handleCreateTask = async (data) => {
+    const created = await api.createTask(data);
+    setTasks((prev) => [created, ...prev]);
   };
 
-  // Helper: add notification to both localStorage and API
-  const addNotif = (data) => {
-    const notif = store.addNotification(data);
-    api.createNotificationAPI(notif).catch(() => {});
-    return notif;
+  const handleUpdateTask = async (id, patch) => {
+    markEdited();
+    setTasks((prev) => prev.map((t) => t.id === id ? { ...t, ...patch } : t));
+    api.updateTask(id, patch).catch((err) => {
+      console.error("Failed to save task:", err);
+      loadData();
+    });
   };
 
-  // ── Task actions ──────────────────────────────────────────────────────
-  const handleCreateTask = (taskData) => {
-    const task = store.createTask(taskData);
-    api.createTaskAPI(taskToCSVRow(task)).catch(() => {});
-    if (task.assignee) {
-      addNotif({
-        toUserId: task.assignee, type: "task_assigned",
-        title: "New task assigned", message: `"${task.title}" from ${user.name}`,
-        metadata: { taskId: task.id },
-      });
-      notify("Task Assigned", task.title, 0);
+  const handleDeleteTask = async (id) => {
+    markEdited();
+    setTasks((prev) => prev.filter((t) => t.id !== id));
+    api.deleteTask(id).catch((err) => {
+      console.error("Failed to delete task:", err);
+      loadData();
+    });
+  };
+
+  // Settings
+  const handleUpdateSettings = async (patch) => {
+    const updated = await api.updateSettings(patch);
+    setSettings(updated);
+  };
+
+  // Users
+  const handleCreateUser = async (data) => { const result = await api.createUser(data); await loadData(); return result; };
+  const handleUpdateUser = async (id, patch) => { await api.updateUser(id, patch); await loadData(); };
+  const handleDeleteUser = async (id) => { await api.deleteUser(id); await loadData(); };
+
+  // ── Queries (optimistic) ────────────────────────────────────────────
+  const handleCreateQuery = async (data) => {
+    markEdited();
+    const created = await api.createQuery(data);
+    setQueries((prev) => [created, ...prev]);
+  };
+
+  const handleAnswerQuery = async (id, answer) => {
+    markEdited();
+    setQueries((prev) => prev.map((q) => q.id === id ? { ...q, answer, status: "answered", answeredAt: new Date().toISOString() } : q));
+    api.answerQuery(id, answer).catch(() => loadData());
+  };
+
+  const handleCloseQuery = async (id) => {
+    markEdited();
+    setQueries((prev) => prev.map((q) => q.id === id ? { ...q, status: "closed", closedAt: new Date().toISOString() } : q));
+    api.closeQuery(id).catch(() => loadData());
+  };
+
+  // ── Notifications (optimistic) ──────────────────────────────────────
+  const handleMarkRead = async (id) => {
+    setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, isRead: true } : n));
+    api.markNotificationRead(id).catch(() => loadData());
+  };
+
+  const handleMarkAllRead = async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    api.markAllNotificationsRead().catch(() => loadData());
+  };
+
+  // Availability
+  const handleUpdateAvailability = async (data) => { await api.updateAvailability(data); await loadData(); };
+
+  // Computed
+  const unreadCount = notifications.filter((n) => !n.isRead).length;
+  const canCreate = user && ["pm", "lead", "admin", "product"].includes(user.role);
+
+  // View subtitle
+  const getSubtitle = () => {
+    switch (view) {
+      case "tasks": return `${tasks.length} total tasks`;
+      case "analytics": return `Insights across ${tasks.length} tasks`;
+      case "availability": return `${users.filter((u) => u.role === "qa" || u.role === "lead").length} QA members`;
+      case "queries": return `${queries.filter((q) => q.status === "open").length} open queries`;
+      case "command": return "QA Copilot · AI-powered assistant";
+      case "inbox": return unreadCount > 0 ? `${unreadCount} unread` : "All caught up";
+      default: return "";
     }
-    reload();
-    setCreating(false);
   };
 
-  const handleDeleteTask = (taskId) => {
-    store.deleteTask(taskId);
-    api.deleteTaskAPI(taskId).catch(() => {});
-    if (openTask?.id === taskId) setOpenTask(null);
-    reload();
-  };
-
-  const handleUpdateTask = (taskId, patch) => {
-    store.updateTask(taskId, patch);
-    const updated = store.getTaskById(taskId);
-    syncTaskToAPI(updated);
-    if (openTask?.id === taskId) setOpenTask(updated);
-    reload();
-  };
-
-  const handleTransition = (taskId, newState, extra = {}) => {
-    const task = store.getTaskById(taskId);
-    if (!task) return;
-    const updated = store.transitionTask(taskId, newState, user.id, extra);
-    if (!updated) return;
-    const label = updated.title || updated.jiraKeys?.join(", ") || "Task";
-
-    const notifs = {
-      not_started: () => extra.assignee && addNotif({ toUserId: extra.assignee, type: "task_assigned", title: "Task assigned", message: `"${label}" — ${updated.module}`, metadata: { taskId } }),
-      blocked:     () => { addNotif({ toUserId: updated.createdBy, type: "blocker", title: "Task blocked", message: `"${label}" — ${extra.blockerReason || ""}`, metadata: { taskId } }); notify("Blocked", label, 0); },
-      qa_signoff:  () => { addNotif({ toUserId: updated.createdBy, type: "qa_signoff", title: "QA Sign Off", message: `"${label}" — ${extra.environment || ""}`, metadata: { taskId } }); notify("QA Sign Off", label, 0); },
-      done:        () => [updated.createdBy, updated.assignee].filter(Boolean).forEach((uid) => addNotif({ toUserId: uid, type: "task_done", title: "Done (Live)", message: `"${label}"`, metadata: { taskId } })),
-      reopened:    () => updated.assignee && addNotif({ toUserId: updated.assignee, type: "reopened", title: "Task reopened", message: `"${label}"`, metadata: { taskId } }),
+  // Keyboard shortcuts
+  useEffect(() => {
+    const handler = (e) => {
+      if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA" || e.target.tagName === "SELECT") return;
+      if (e.key === "Escape") { setShowQuickCreate(false); setShowChangePassword(false); return; }
+      if (e.key === "/") { e.preventDefault(); /* focus search handled by view */ return; }
     };
-    notifs[newState]?.();
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, []);
 
-    const final = store.getTaskById(taskId);
-    syncTaskToAPI(final);
-    if (openTask?.id === taskId) setOpenTask(final);
-    reload();
-  };
+  // Render
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" style={{ background: "var(--bg)" }}>
+        <div className="text-sm" style={{ color: "var(--muted)" }}>Loading...</div>
+      </div>
+    );
+  }
 
-  // ── Query actions ─────────────────────────────────────────────────────
-  const handleCreateQuery = (data) => {
-    const q = store.createQuery(data);
-    api.createQueryAPI(q).catch(() => {});
-    addNotif({ toUserId: q.toUserId, type: "query", title: "New query", message: `"${q.title}" from ${user.name}`, metadata: { queryId: q.id } });
-    notify("New Query", q.title, 0);
-    reload();
-  };
-  const handleAnswerQuery = (id, answer) => {
-    const q = store.answerQuery(id, answer, user.id);
-    if (q) {
-      api.updateQueryAPI(id, { answer, status: "answered", answeredAt: q.answeredAt, answeredBy: user.id }).catch(() => {});
-      addNotif({ toUserId: q.fromUserId, type: "query_answered", title: "Query answered", message: `"${q.title}"`, metadata: { queryId: q.id } });
-    }
-    reload();
-  };
-  const handleCloseQuery = (id) => {
-    store.closeQuery(id);
-    api.updateQueryAPI(id, { status: "closed", closedAt: new Date().toISOString() }).catch(() => {});
-    reload();
-  };
-
-  // ── Other actions ─────────────────────────────────────────────────────
-  const handleUpdateAvailability = (userId, entries) => { store.updateMyAvailability(userId, entries); reload(); };
-  const handleMarkRead = (id) => { store.markNotifRead(id); api.markNotifReadAPI(id).catch(() => {}); reload(); };
-  const handleMarkAllRead = () => { if (user) { store.markAllNotifsRead(user.id); api.markAllNotifsReadAPI(user.id).catch(() => {}); reload(); } };
-
-  // ── Derived ───────────────────────────────────────────────────────────
-  const qaMembers = useMemo(() => users.filter((u) => u.role === "qa"), [users]);
-  const unreadCount = useMemo(() => notifications.filter((n) => !n.isRead).length, [notifications]);
-  const activeTaskCount = useMemo(() =>
-    tasks.filter((t) => t.assignee === user?.id && t.state !== "done").length,
-    [tasks, user]
-  );
-  useEffect(() => { updateTabBadge(unreadCount); }, [unreadCount]);
-
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-
-  // ── Render ────────────────────────────────────────────────────────────
-  if (!user) return <SetupScreen onSave={handleSetup} />;
+  if (!user) {
+    return <LoginScreen onLogin={handleLogin} />;
+  }
 
   return (
     <div className="flex min-h-screen" style={{ background: "var(--bg)" }}>
-      {/* Sidebar — desktop + mobile drawer */}
       <SideNav
         view={view}
-        onViewChange={changeView}
+        onViewChange={navigate}
         user={user}
         onLogout={handleLogout}
-        unreadCount={unreadCount}
-        taskCount={activeTaskCount}
-        collapsed={sidebarCollapsed}
+        onChangePassword={() => setShowChangePassword(true)}
+        collapsed={collapsed}
         onToggleCollapse={toggleSidebar}
-        mobileOpen={mobileSidebarOpen}
-        onMobileClose={() => setMobileSidebarOpen(false)}
+        unreadCount={unreadCount}
       />
 
-      {/* Main area */}
       <div className="flex-1 min-w-0 flex flex-col">
         <TopBar
           user={user}
-          view={view}
-          onViewChange={changeView}
-          unreadCount={unreadCount}
           pageTitle={VIEW_TITLES[view] || "Dashboard"}
-          onOpenMobileSidebar={() => setMobileSidebarOpen(true)}
+          subtitle={getSubtitle()}
+          unreadCount={unreadCount}
+          onInbox={() => navigate("inbox")}
+          canCreate={canCreate}
+          onQuickCreate={() => setShowQuickCreate(true)}
         />
 
-        <main className="flex-1 max-w-[1100px] w-full mx-auto px-4 sm:px-6 py-4">
-          {view === "home" && (
-            <HomeView
-              currentUser={user} tasks={tasks} users={users} queries={queries}
-              notifications={notifications}
-              onNav={changeView}
-              onOpenTask={(t) => { setOpenTask(t); changeView("tasks"); }}
-              onUpdateTask={handleUpdateTask}
-            />
-          )}
-
+        <main className="flex-1 p-6">
           {view === "tasks" && (
             <TasksView
-              tasks={tasks} currentUser={user} users={users}
-              onTransition={handleTransition}
-              onOpenTask={setOpenTask}
-              onCreateTask={() => setCreating(true)}
-              onImportSheet={() => setImporting(true)}
+              tasks={tasks}
+              users={users}
+              settings={settings}
+              currentUser={user}
+              onCreateTask={handleCreateTask}
+              onUpdateTask={handleUpdateTask}
               onDeleteTask={handleDeleteTask}
-              onImportCSV={() => setCsvImportMode("tasks")}
+              onReload={loadData}
             />
           )}
 
-          {view === "inbox" && (
-            <InboxView
-              notifications={notifications}
-              onMarkRead={handleMarkRead}
-              onMarkAllRead={handleMarkAllRead}
-              onOpenTask={(taskId) => {
-                const t = store.getTaskById(taskId);
-                if (t) { setOpenTask(t); changeView("tasks"); }
-              }}
+          {view === "analytics" && (
+            <AnalyticsView
+              tasks={tasks}
+              users={users}
+              settings={settings}
+              currentUser={user}
+            />
+          )}
+
+          {view === "availability" && (
+            <AvailabilityView
+              tasks={tasks}
+              users={users}
+              currentUser={user}
+              availability={availability}
+              onUpdateAvailability={handleUpdateAvailability}
+            />
+          )}
+
+          {view === "command" && (
+            <CommandView
+              geminiKey={settings.geminiKey || ""}
+              tasks={tasks}
+              users={users}
+              settings={settings}
+              currentUser={user}
             />
           )}
 
           {view === "queries" && (
             <QueriesView
-              currentUser={user} users={users} queries={queries}
+              currentUser={user}
+              users={users}
+              queries={queries}
               onCreateQuery={handleCreateQuery}
               onAnswerQuery={handleAnswerQuery}
               onCloseQuery={handleCloseQuery}
             />
           )}
 
-          {view === "availability" && (
-            <AvailabilityView
-              currentUser={user} users={users} tasks={tasks}
-              availability={availability}
-              onUpdateAvailability={handleUpdateAvailability}
+          {view === "inbox" && (
+            <InboxView
+              currentUser={user}
+              notifications={notifications}
+              onMarkRead={handleMarkRead}
+              onMarkAllRead={handleMarkAllRead}
+              onNavigate={navigate}
             />
           )}
 
-          {view === "analytics" && (
-            <AnalyticsView tasks={tasks} users={users} queries={queries} />
-          )}
-
-          {view === "pm_dashboard" && (
-            <PMDashboardView currentUser={user} tasks={tasks} users={users} queries={queries} />
-          )}
-
-          {view === "users" && (
-            <UserManagement onReload={reload} onImportCSV={() => setCsvImportMode("users")} />
+          {view === "settings" && (
+            <SettingsView
+              settings={settings}
+              users={users}
+              currentUser={user}
+              onUpdateSettings={handleUpdateSettings}
+              onCreateUser={handleCreateUser}
+              onUpdateUser={handleUpdateUser}
+              onDeleteUser={handleDeleteUser}
+            />
           )}
         </main>
       </div>
 
-      {/* Overlays */}
-      <TaskDetailPanel
-        task={openTask} open={!!openTask} onClose={() => setOpenTask(null)}
-        onTransition={handleTransition} onUpdateTask={handleUpdateTask}
-        onDeleteTask={handleDeleteTask} users={users} currentUser={user}
-      />
+      {/* Quick Create Modal (from TopBar) */}
+      {showQuickCreate && (
+        <NewTaskModal
+          settings={settings}
+          users={users}
+          currentUser={user}
+          onClose={() => setShowQuickCreate(false)}
+          onCreate={async (data) => {
+            await handleCreateTask(data);
+            setShowQuickCreate(false);
+          }}
+        />
+      )}
 
-      <NewTaskModal
-        open={creating} onClose={() => setCreating(false)}
-        onCreate={handleCreateTask} qaMembers={qaMembers} currentUser={user}
-      />
-
-      <ConnectSheetModal
-        open={importing}
-        onClose={() => setImporting(false)}
-        onConnect={async (url) => {
-          if (!url) return;
-          const parsed = parseGoogleSheetUrl(url);
-          if (!parsed) throw new Error("Invalid Google Sheets URL.");
-          await fetchSheet(parsed.spreadsheetId, parsed.gid);
-        }}
-        currentUrl={(() => { try { return localStorage.getItem("qadash_connected_sheet_url") || ""; } catch { return ""; } })()}
-      />
-
-      <CSVImportModal
-        open={!!csvImportMode}
-        onClose={() => setCsvImportMode(null)}
-        mode={csvImportMode}
-        currentUser={user}
-        onReload={reload}
-      />
+      {/* Change Password Modal */}
+      {showChangePassword && (
+        <ChangePasswordModal
+          onClose={() => setShowChangePassword(false)}
+          onChangePassword={async (current, newPw) => {
+            return await api.changePassword(current, newPw);
+          }}
+        />
+      )}
     </div>
   );
 }
